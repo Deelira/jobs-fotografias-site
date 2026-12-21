@@ -1916,8 +1916,8 @@ function acoesEventoCriado(ev){
               capaUrl:capaUrl,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,buscaRosto:buscaRostoAtual,
               fotografos:limparFotografos(fotografosEditados),fotografosDetalhe:fotografosEditados,tema:temaEditado});
             fotografosDoEvento=fotografosEditados;fotografosOriginais=fotografosEditados.slice();qtdMinimaFotografos=Math.max(1,fotografosEditados.length);travarQtdMinima();driveMexido=false;temaMexido=false;
-            feedback.textContent="Salvo neste aparelho ✓ (evento ainda não está no banco) Paleta/fonte: "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
-            renderPainel();carregarLinksEventosBanco();
+            feedback.textContent="Salvo neste aparelho ✓ "+fotografosEditados.length+" fotógrafo(s): "+fotografosEditados.map(function(f){return f.nome}).join(", ")+". (evento ainda não está no banco) Paleta/fonte: "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
+            renderPainel();carregarLinksEventosBanco(true);
           }).catch(function(err){feedback.textContent=err.message});
           return;
         }
@@ -1959,8 +1959,8 @@ function acoesEventoCriado(ev){
           validadeAtual=normalizarValidade(validadeEditada);prazoMexido=false;
           chkRenovar.checked=false;pintarPrazo(true);
           if(edicaoPendente){edicaoAtual=edicaoPendente;edicaoPendente=null;pintarFiltrosEdicao()}
-          feedback.textContent="Alterações salvas ✓ O link e o código continuam os mesmos; a sincronização já lê a pasta salva e a página usa a paleta "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
-          renderPainel();carregarLinksEventosBanco();
+          feedback.textContent="Alterações salvas ✓ "+fotografosEditados.length+" fotógrafo(s) neste evento: "+fotografosEditados.map(function(f){return f.nome}).join(", ")+". O link e o código continuam os mesmos; a sincronização já lê a pasta salva e a página usa a paleta "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
+          renderPainel();carregarLinksEventosBanco(true);
         })
         .catch(function(err){feedback.textContent=erroBancoEvento(err)});
         });
