@@ -1813,7 +1813,7 @@ function acoesEventoCriado(ev){
       pintarFiltrosEdicao();
       if(ev.noBanco){
         fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-          {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
+          {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
         .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
         .then(function(linhas){
           var m=(linhas&&linhas[0]&&linhas[0].manifesto)||{};
@@ -2015,7 +2015,7 @@ function acoesEventoCriado(ev){
           b.className="foto-capa-opcao"+(f.id===capaAtual?" escolhida":"");
           b.setAttribute("aria-label","Usar esta foto como capa do evento");
           var img=document.createElement("img");img.loading="lazy";img.alt="";
-          img.src=f.previa||f.src;b.appendChild(img);
+          if(f.previaPublica)img.src=f.previaPublica;b.appendChild(img);
           if(f.id===capaAtual){
             var selo=document.createElement("span");selo.className="capa-selo";
             selo.textContent="Capa atual";b.appendChild(selo);
@@ -2046,14 +2046,17 @@ function acoesEventoCriado(ev){
         capaUrlAtual=(local&&local.capaUrl)||ev.capaUrl||"";pintarCapaEnviada();
         desenharFotos(local?(local.photos||[]):[],ev.capaId||"");return;
       }
-      // Leitura pública do manifesto só deste evento, ao abrir o seletor.
-      fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-        {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
-      .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
-      .then(function(linhas){
-        var m=(linhas&&linhas[0]&&linhas[0].manifesto)||{};
+      // Manifesto interno so com login; previa vem da derivada marcada.
+      Promise.all([
+        fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
+          {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
+        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
+        manifestoPublico(ev.codigo).catch(function(){return null})
+      ])
+      .then(function(res){
+        var linhas=res[0],m=(linhas&&linhas[0]&&linhas[0].manifesto)||{};
         capaUrlAtual=m.capaUrl||"";pintarCapaEnviada();
-        desenharFotos(m.fotos||[],m.capaId||ev.capaId||"");
+        desenharFotos(aplicarPreviasPublicas(m.fotos||[],res[1]),m.capaId||ev.capaId||"");
       })
       .catch(function(){feedback.textContent="Não consegui carregar as fotos agora. Confere a internet e tenta de novo."});
     });
@@ -2342,14 +2345,14 @@ function montarResultadosEvento(caixa,ev,area){
     }
     var codigo=ev.codigo;
     Promise.allSettled([
-      lerAnon("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigo)+"&select=codigo,nome,ativo,manifesto"),
+      manifestoPublico(codigo),
       lerAnon("/rest/v1/live_metricas?codigo=eq."+encodeURIComponent(codigo)+"&select=acessos,downloads,pico_simultaneo,pico_em"),
       lerAnon("/rest/v1/rpc/contar_online_live",{method:"POST",body:JSON.stringify({p_codigo:codigo})})
     ]).then(function(res){
       if(parado||!caixa.isConnected)return;
-      var linhaEv=res[0].status==="fulfilled"?(res[0].value||[])[0]:null;
+      var linhaEv=res[0].status==="fulfilled"?res[0].value:null;
       if(!linhaEv){q(".res-status").textContent="Não consegui ler o evento agora — confere a internet.";return}
-      var m=linhaEv.manifesto||{},fotos=m.fotos||[];
+      var m={},fotos=linhaEv.fotos||[];
       var met=res[1].status==="fulfilled"?(res[1].value||[])[0]:null;
       var acessos=met?met.acessos:(m.acessos!=null?m.acessos:null);
       var downloads=met?met.downloads:(m.downloads!=null?m.downloads:null);
@@ -2539,12 +2542,12 @@ function renderLinksCriados(){
 }
 function carregarLinksEventosBanco(){
   if(!$("lista-links-eventos"))return;
-  // Leitura pública direto com a chave anon, SEM o token de login:
-  // token vencido no aparelho derrubava a consulta (401) e a lista
-  // caía só nos eventos locais — evento criado em outro aparelho
-  // (ex.: pelo Jobs) sumia dos Links criados. Anon lê todos.
+  // Manifesto interno (pasta do Drive, capa, fotografos) so com o
+  // login do painel: anon nao le mais eventos_live. Sem token, a
+  // lista fica com os eventos locais ate entrar no painel.
+  if(!sbToken()){eventosBanco=[];renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel();return}
   fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,tema:manifesto->>tema&order=codigo.asc",
-    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
+    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(linhas){eventosBanco=linhas||[];renderLinksCriados();
       renderDashboardPainel();aplicarFiltrosPainel()})
@@ -2746,6 +2749,24 @@ function sbFetch(caminho,opcoes){
     if(!r.ok)return r.text().then(function(t){throw new Error(r.status+" "+t)});
     return r.status===204?null:r.json();
   });
+}
+/* Manifesto publico sanitizado (derivadas com marca embutida).
+   Painel usa para mostrar previa sem URL limpa do Drive: casa a foto
+   interna com a publica pela chave opaca gravada na sincronizacao. */
+function manifestoPublico(codigo){
+  return fetch(SB_URL+"/functions/v1/live-fotos-publico/evento?codigo="+encodeURIComponent(codigo),
+    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+}
+function aplicarPreviasPublicas(fotos,publico){
+  var porChave={};
+  ((publico&&publico.fotos)||[]).forEach(function(f){porChave[f.chave]=f});
+  (fotos||[]).forEach(function(f){
+    var pub=f.chave&&porChave[f.chave];
+    f.previaPublica=pub?pub.previa:"";
+    f.srcPublica=pub?pub.src:"";
+  });
+  return fotos;
 }
 var visitante=ler("jobs-visitante",null);
 if(!visitante){visitante="v-"+Math.random().toString(36).slice(2)+Date.now().toString(36);salvar("jobs-visitante",visitante)}
@@ -3069,7 +3090,7 @@ function montarFavoritosStory(caixa,ev){
       var d=document.createElement("div");d.className="item";
       d.innerHTML="<img alt='Foto favorita' style='width:72px;height:128px;object-fit:cover;border-radius:12px;filter:"+filtroCss+"'>"+
         "<div style='flex:1'><strong></strong><small>Story 9:16 com o filtro aplicado</small></div>";
-      d.querySelector("img").src=f.previa||f.src;
+      if(f.previaPublica)d.querySelector("img").src=f.previaPublica;
       d.querySelector("strong").textContent=f.name||"Foto";
       var b=document.createElement("button");b.type="button";b.className="btn ouro";b.textContent="Baixar story";
       b.addEventListener("click",function(){baixar(f,b)});
@@ -3083,7 +3104,7 @@ function montarFavoritosStory(caixa,ev){
       var fav=favoritas.indexOf(f.id)>-1;
       var d=document.createElement("div");d.style.cssText="position:relative";
       var img=document.createElement("img");img.loading="lazy";img.alt="Foto do evento";
-      img.src=f.previa||f.src;
+      if(f.previaPublica)img.src=f.previaPublica;
       img.style.cssText="width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block"+(fav?";filter:"+filtroCss+";outline:3px solid #d33a4e":"");
       var b=document.createElement("button");b.type="button";b.textContent="♥";
       b.setAttribute("aria-label",fav?"Desfavoritar":"Favoritar para story");
@@ -3101,36 +3122,24 @@ function montarFavoritosStory(caixa,ev){
   }
   function baixar(f,botao){
     var rotulo=botao.textContent;botao.textContent="Preparando…";
-    var fontes=[f.src,f.previa].filter(Boolean);
-    (function tentar(i){
-      if(i>=fontes.length){botao.textContent=rotulo;status("Não consegui baixar essa foto agora. Tenta de novo.");return}
-      var img=new Image();img.crossOrigin="anonymous";
-      img.onload=function(){
-        try{
-          var cv=document.createElement("canvas");cv.width=1080;cv.height=1920;
-          var ctx=cv.getContext("2d");
-          var esc=Math.max(1080/img.naturalWidth,1920/img.naturalHeight);
-          var w=img.naturalWidth*esc,h=img.naturalHeight*esc;
-          ctx.filter=css();
-          ctx.drawImage(img,(1080-w)/2,(1920-h)/2,w,h);
-          ctx.filter="none";
-          ctx.font="600 34px Inter,system-ui,sans-serif";
-          ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=8;
-          ctx.fillStyle="rgba(255,255,255,.94)";
-          ctx.fillText("@jobsfotografiacz",36,1920-40);
-          cv.toBlob(function(blob){
-            if(!blob){tentar(i+1);return}
-            var a=document.createElement("a");
-            a.href=URL.createObjectURL(blob);
-            a.download="story-"+(f.name||"foto").replace(/\.[^.]+$/,"")+".jpg";
-            a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-            botao.textContent="Pronto ✓";setTimeout(function(){botao.textContent=rotulo},2500);
-          },"image/jpeg",.92);
-        }catch(e){tentar(i+1)}
-      };
-      img.onerror=function(){tentar(i+1)};
-      img.src=fontes[i];
-    })(0);
+    if(!f.chave){botao.textContent=rotulo;status("Essa foto ainda está sincronizando. Tenta de novo em instantes.");return}
+    /* Story 9:16 gerado no servidor (filtro + marca embutidos) e
+       cacheado: o painel nao recebe foto limpa nem desenha canvas. */
+    fetch(SB_URL+"/functions/v1/live-fotos-publico/admin-story",{method:"POST",
+      headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken(),"Content-Type":"application/json"},
+      body:JSON.stringify({codigo:ev.codigo,chave:f.chave,preset:selFiltro.value,
+        presetCss:STORY_CSS[selFiltro.value]||"none",intensidade:+inpInt.value})})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(res){return fetch(res.url,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()})
+    .then(function(blob){
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="story-"+(f.name||"foto").replace(/\.[^.]+$/,"")+".jpg";
+      a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      botao.textContent="Pronto ✓";setTimeout(function(){botao.textContent=rotulo},2500);
+    })
+    .catch(function(){botao.textContent=rotulo;status("Não consegui baixar essa foto agora. Tenta de novo.")});
   }
   selFiltro.addEventListener("change",function(){desenhar();salvar()});
   inpInt.addEventListener("input",function(){
@@ -3158,10 +3167,17 @@ function montarFavoritosStory(caixa,ev){
     return;
   }
   status("Carregando fotos do evento…");
-  fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
-  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
-  .then(function(linhas){aplicarManifesto((linhas&&linhas[0]&&linhas[0].manifesto)||{})})
+  Promise.all([
+    fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
+      {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
+    manifestoPublico(ev.codigo).catch(function(){return null})
+  ])
+  .then(function(res){
+    var m=(res[0]&&res[0][0]&&res[0][0].manifesto)||{};
+    aplicarPreviasPublicas(m.fotos||[],res[1]);
+    aplicarManifesto(m);
+  })
   .catch(function(){status("Não consegui carregar as fotos desse evento agora.")});
 }
 })();
