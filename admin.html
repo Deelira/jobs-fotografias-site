@@ -398,6 +398,11 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
           <option value="30">30 dias</option>
         </select></label>
         <p class="nota" id="prazo-preview" role="status">O link fica valendo sem prazo, até você excluir o evento.</p>
+        <fieldset class="busca-rosto-evento" style="border:1px solid var(--linha,#33302a);border-radius:16px;padding:14px;margin:14px 0">
+          <legend style="padding:0 8px;font-weight:700">Busca por rosto neste evento?</legend>
+          <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="radio" name="busca-rosto-evento" id="busca-rosto-nao" value="nao" checked style="width:20px;height:20px;margin-top:2px"><span><strong>Ocultar</strong> — sem botão “Buscar minhas fotos” (padrão; bom para evento com poucas fotos).</span></label>
+          <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="radio" name="busca-rosto-evento" id="busca-rosto-sim" value="sim" style="width:20px;height:20px;margin-top:2px"><span><strong>Mostrar</strong> — convidado pode localizar as fotos dele por reconhecimento facial.</span></label>
+        </fieldset>
         <fieldset class="filtros-evento" style="border:1px solid var(--linha,#33302a);border-radius:16px;padding:14px;margin:14px 0">
           <legend style="padding:0 8px;font-weight:700">Adicionar filtros às fotos deste evento? <span style="opacity:.75;font-weight:400">(AL Vision)</span></legend>
           <label style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="radio" name="filtros-evento" id="filtros-nao" value="nao" checked style="width:20px;height:20px;margin-top:2px"><span><strong>Não</strong> — as fotos sobem como saem da câmera (padrão).</span></label>

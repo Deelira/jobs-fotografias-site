@@ -406,6 +406,22 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 #rosto-modal.minimizado h2{font-size:19px!important}
 #rosto-modal.minimizado .rosto-intro,#rosto-modal.minimizado #rosto-camera,#rosto-modal.minimizado .pasta-anim{display:none!important}
 #rosto-minimizar{width:34px;height:34px;border-radius:50%;border:1px solid #e7ddcb;background:#fff;font-size:17px;line-height:1;cursor:pointer;color:#6f6a61}
+.rosto-resultados{margin-top:14px;text-align:left}
+.rosto-resultados-topo{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.rosto-resultados-topo strong{font-size:15px}
+.rosto-resultados-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.rosto-resultados-acoes button{border:1px solid #e7ddcb;background:#fff;border-radius:999px;padding:7px 12px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.rosto-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:46vh;overflow:auto;margin-top:12px;padding:2px}
+.rosto-item{position:relative;border:3px solid transparent;border-radius:12px;overflow:hidden;padding:0;background:#eee;cursor:pointer;aspect-ratio:1}
+.rosto-item img{width:100%;height:100%;object-fit:cover;display:block}
+.rosto-item.selecionada{border-color:#c9a45c}
+.rosto-item .rosto-check{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#c9a45c;color:#171208;display:grid;place-items:center;font-weight:800;opacity:0}
+.rosto-item.selecionada .rosto-check{opacity:1}
+.rosto-item:not(.selecionada) img{opacity:.45;filter:grayscale(.4)}
+.rosto-baixar-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rosto-baixar-acoes button{border-radius:12px;padding:13px 10px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;border:1px solid #e7ddcb;background:#fff}
+.rosto-baixar-acoes .principal{background:#171208;color:#fff;border-color:#171208}
+.rosto-baixar-acoes button:disabled{opacity:.45;cursor:not-allowed}
 #rosto-pronto{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:#2e2a24;color:#fff;border-radius:14px;padding:14px 18px;z-index:80;display:flex;gap:14px;align-items:center;box-shadow:0 18px 44px rgba(0,0,0,.35);transition:transform .35s;font-size:14px;max-width:92vw}
 #rosto-pronto.visivel{transform:translate(-50%,0)}
 #rosto-pronto button{background:#e85d04;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;flex:none}
@@ -463,8 +479,8 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
     <p id="expirado-texto">O prazo para ver e baixar as fotos deste evento terminou.</p>
     <p>Precisa das fotos? Fala com a <strong>Jobs Fotografia</strong> que a gente reabre o link para você.</p>
   </section>
-  <!-- Busca por rosto oculta ate estar 100% funcional e agil (Jobs reclamou da demora em 21/12/2026). -->
-  <div class="rosto-linha" hidden style="display:none"><button type="button" class="rosto-sutil" id="abrir-rosto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><circle cx="11" cy="9" r="2.4"/><path d="M6.8 16.2c.8-1.7 2.3-2.6 4.2-2.6s3.4.9 4.2 2.6"/></svg>Buscar minhas fotos</button></div>
+  <!-- Busca por rosto: oculta por padrao; so aparece se o Jobs ativar neste evento (manifesto.buscaRosto=true). -->
+  <div class="rosto-linha" id="rosto-linha" hidden style="display:none"><button type="button" class="rosto-sutil" id="abrir-rosto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><circle cx="11" cy="9" r="2.4"/><path d="M6.8 16.2c.8-1.7 2.3-2.6 4.2-2.6s3.4.9 4.2 2.6"/></svg>Buscar minhas fotos</button></div>
   <div class="barra" id="barra-filtros"><nav class="fotografos" id="fotografos" aria-label="Fotógrafos do evento" hidden></nav>
   <nav class="momentos" id="momentos" aria-label="Momentos do evento"></nav>
   <div class="ordenacao" aria-label="Ordenar fotos"><span>Ordenar</span><button id="ord-recentes" class="ativo" aria-pressed="true">Mais recentes</button><button id="ord-antigas" aria-pressed="false">Mais antigas</button><button id="ord-favoritos" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5S4 15.5 4 9.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7Z"/></svg> Favoritos</button><button id="ord-baixados" aria-pressed="false">✓ Baixados</button><button id="baixar-favoritos" hidden>Baixar favoritos</button></div>
@@ -520,7 +536,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
   <footer class="rodape">Página criada por <a href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></footer>
 
 <div class="lightbox" id="rosto-modal" role="dialog" aria-label="Separar minhas fotos por reconhecimento facial">
-  <div style="background:#fff;border-radius:20px;padding:28px 24px;max-width:400px;width:100%;text-align:center;position:relative">
+  <div style="background:#fff;border-radius:20px;padding:28px 24px;max-width:560px;width:100%;max-height:92vh;overflow:auto;text-align:center;position:relative">
     <div class="rosto-topo">
       <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">Separar minhas fotos</h2>
       <div class="rosto-botoes">
@@ -544,6 +560,15 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
     </div>
     <div class="barra-progresso" id="rosto-barra"><div id="rosto-barra-fill"></div></div>
     <p id="rosto-status" style="color:#9a8a6d;font-size:13px;margin-top:16px;min-height:18px"></p>
+    <div class="acoes" style="margin-top:10px"><button type="button" id="rosto-ver-parcial" hidden>Ver na galeria</button><button type="button" id="rosto-cancelar" hidden>Cancelar busca</button></div>
+    <div class="rosto-resultados" id="rosto-resultados" hidden>
+      <div class="rosto-resultados-topo"><strong id="rosto-resultados-contador"></strong>
+        <div class="rosto-resultados-acoes"><button type="button" id="rosto-todas">Selecionar todas</button><button type="button" id="rosto-limpar">Limpar</button></div>
+      </div>
+      <p class="nota" style="margin:6px 0 0">Toque numa foto para tirar ou voltar com ela antes de baixar.</p>
+      <div class="rosto-grade" id="rosto-grade"></div>
+      <div class="rosto-baixar-acoes"><button type="button" class="principal" id="rosto-baixar">Baixar selecionadas</button><button type="button" id="rosto-whatsapp">Enviar no WhatsApp</button></div>
+    </div>
   </div>
 </div>
 <div id="rosto-pronto" role="status"><span id="rosto-pronto-texto"></span><button type="button" id="rosto-pronto-ver">Ver minhas fotos</button></div>
@@ -666,6 +691,13 @@ var alFiltroAtual="none";
    evento criado em Links criados -> Editar (manifesto.marcaDagua=false);
    ai some da grade, da foto aberta e do download. */
 var marcaDaguaAtiva=true;
+var buscaRostoAtiva=false;
+function aplicarBuscaRosto(ativa){
+  buscaRostoAtiva=ativa===true;
+  var linha=document.getElementById("rosto-linha");
+  if(linha){linha.hidden=!buscaRostoAtiva;linha.style.display=buscaRostoAtiva?"flex":"none"}
+  if(!buscaRostoAtiva&&window.pararBuscaRosto)window.pararBuscaRosto();
+}
 function aplicarMarcaDagua(ativa){
   marcaDaguaAtiva=ativa!==false;
   document.documentElement.classList.toggle("sem-marca-dagua",!marcaDaguaAtiva);
@@ -2136,7 +2168,7 @@ function mostrar(d){
     ["rosto-card","barra-filtros","capitulos","contador","fim-evento","compartilhar","paginacao-fundo","comentarios-evento"]
       .forEach(function(id){var el=document.getElementById(id);if(el)el.hidden=false});
   }
-  aplicarTemaEvento(d.tema);aplicarEdicaoEvento(d.edicao||null);aplicarMarcaDagua(d.marcaDagua);
+  aplicarTemaEvento(d.tema);aplicarEdicaoEvento(d.edicao||null);aplicarMarcaDagua(d.marcaDagua);aplicarBuscaRosto(d.buscaRosto===true);
   if(d.nome){tituloComNumeros(document.getElementById("evento-titulo"),d.nome);document.title=d.nome+" — fotos do evento · Jobs Fotografia"}
   document.getElementById("codigo-texto").textContent=CODIGO;
   mostrarCapa(d);ajustarTituloEvento();
@@ -2162,7 +2194,7 @@ function carregar(){
     {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
   .then(function(d){
-    if(d.expirado){aplicarTemaEvento(d.tema);mostrarExpirado(d.nome);return}
+    if(d.expirado){aplicarTemaEvento(d.tema);aplicarBuscaRosto(false);mostrarExpirado(d.nome);return}
     registrarAcessoUmaVez();
     mostrar(d);
     if(!(d.fotos||[]).length){vazio.hidden=false;
@@ -2200,63 +2232,239 @@ document.getElementById("ver-qr").addEventListener("click",function(){
   var qr=document.getElementById("qr");qr.hidden=!qr.hidden;
   this.setAttribute("aria-expanded",String(!qr.hidden))});
 
-/* Reconhecimento facial no aparelho: selfie nunca sai do navegador. */
-var minhasFotos=null,escaneando=false;
+/* Reconhecimento facial no aparelho: selfie nunca sai do navegador.
+   Economia: modelos carregam 1 vez e so com busca ativada pelo Jobs;
+   descritores das fotos ficam em cache no aparelho (IndexedDB), entao
+   reabrir o evento nao reprocessa tudo — so fotos novas. */
+var minhasFotos=null,escaneando=false,buscaRostoGeracao=0;
 var rostoModal=document.getElementById("rosto-modal"),rostoStatus=document.getElementById("rosto-status");
-var btnRosto=document.getElementById("abrir-rosto");if(btnRosto)btnRosto.addEventListener("click",function(){rostoModal.classList.add("aberta")});
-document.getElementById("rosto-x").addEventListener("click",function(){rostoModal.classList.remove("aberta","minimizado");pararCamera()});
-rostoModal.addEventListener("click",function(ev){if(ev.target===this){rostoModal.classList.remove("aberta","minimizado");pararCamera()}});
+var btnRosto=document.getElementById("abrir-rosto");
+var btnCancelarRosto=document.getElementById("rosto-cancelar"),btnParcialRosto=document.getElementById("rosto-ver-parcial");
+function rostoAtivo(){return typeof buscaRostoAtiva!=="undefined"&&buscaRostoAtiva===true}
+if(btnRosto)btnRosto.addEventListener("click",function(){
+  if(!rostoAtivo())return;
+  rostoModal.classList.add("aberta");
+  carregarModelos().catch(function(){}); /* aquece enquanto escolhe selfie */
+});
+function fecharRosto(){rostoModal.classList.remove("aberta","minimizado");pararCamera()}
+document.getElementById("rosto-x").addEventListener("click",fecharRosto);
+rostoModal.addEventListener("click",function(ev){if(ev.target===this)fecharRosto()});
 var cameraStream=null;
 function pararCamera(){
   if(cameraStream){cameraStream.getTracks().forEach(function(t){t.stop()});cameraStream=null}
   document.getElementById("rosto-camera").style.display="none";
 }
+window.pararBuscaRosto=function(){buscaRostoGeracao++;escaneando=false;pararCamera();
+  if(btnCancelarRosto)btnCancelarRosto.hidden=true;fecharRosto()};
+function carregarScriptRosto(src){
+  return new Promise(function(res,rej){
+    if(window.faceapi)return res();
+    var el=document.createElement("script");el.src=src;el.async=true;
+    var timer=setTimeout(function(){rej(new Error("tempo carregando reconhecimento"))},20000);
+    el.onload=function(){clearTimeout(timer);res()};
+    el.onerror=function(){clearTimeout(timer);rej(new Error("falha carregando reconhecimento"))};
+    document.head.appendChild(el);
+  });
+}
+var modelosRostoPromise=null;
 function carregarModelos(){
+  if(modelosRostoPromise)return modelosRostoPromise;
   var base="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/";
-  return carregarScript(base+"dist/face-api.js").then(function(){return Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(base+"model"),
-    faceapi.nets.faceLandmark68Net.loadFromUri(base+"model"),
-    faceapi.nets.faceRecognitionNet.loadFromUri(base+"model")])});
+  modelosRostoPromise=carregarScriptRosto(base+"dist/face-api.js").then(async function(){
+    /* Sem inicializar o backend, o face-api falha em alguns
+       navegadores ("backend has not yet been initialized"). */
+    if(window.faceapi&&faceapi.tf){
+      try{await faceapi.tf.setBackend("webgl")}catch(e){
+        try{await faceapi.tf.setBackend("cpu")}catch(e2){}}
+      await faceapi.tf.ready();
+    }
+    /* Landmark tiny: bem mais leve que o 68 completo e suficiente
+       para alinhar o descritor. Mesmo modelo na selfie e nas fotos. */
+    return Promise.all([
+      faceapi.nets.tinyFaceDetector.loadFromUri(base+"model"),
+      faceapi.nets.faceLandmark68TinyNet.loadFromUri(base+"model"),
+      faceapi.nets.faceRecognitionNet.loadFromUri(base+"model")]);
+  }).catch(function(e){modelosRostoPromise=null;throw e});
+  return modelosRostoPromise;
 }
 function imagemDe(src){
   return new Promise(function(res,rej){
-    var img=new Image();img.crossOrigin="anonymous";
-    img.onload=function(){res(img)};img.onerror=rej;img.src=src;
+    var img=new Image();img.crossOrigin="anonymous";img.decoding="async";
+    var timer=setTimeout(function(){rej(new Error("tempo na foto"))},9000);
+    img.onload=function(){clearTimeout(timer);res(img)};
+    img.onerror=function(){clearTimeout(timer);rej(new Error("foto nao abriu"))};
+    img.src=src;
   });
 }
+/* Cache de descritores por evento/foto no aparelho. Guarda so os
+   vetores das fotos do evento (sem selfie, sem imagem). */
+var cacheDescPromise=null;
+function abrirCacheDesc(){
+  if(cacheDescPromise)return cacheDescPromise;
+  cacheDescPromise=new Promise(function(res){
+    if(!window.indexedDB)return res(null);
+    var req=indexedDB.open("live-fotos-rostos",1);
+    req.onupgradeneeded=function(){req.result.createObjectStore("descritores")};
+    req.onsuccess=function(){res(req.result)};
+    req.onerror=function(){res(null)};
+  });
+  return cacheDescPromise;
+}
+function lerDescCache(chave){
+  return abrirCacheDesc().then(function(db){
+    if(!db)return null;
+    return new Promise(function(res){
+      try{var r=db.transaction("descritores").objectStore("descritores").get(chave);
+        r.onsuccess=function(){res(r.result||null)};r.onerror=function(){res(null)};
+      }catch(e){res(null)}
+    });
+  });
+}
+var descMemoria={};
+function gravarDescCache(chave,descritores){
+  descMemoria[chave]=descritores;
+  return abrirCacheDesc().then(function(db){
+    if(!db)return;
+    return new Promise(function(res){
+      try{var tx=db.transaction("descritores","readwrite");
+        tx.objectStore("descritores").put(descritores.map(function(d){return Array.from(d,function(v){return Math.round(v*10000)/10000})}),chave);
+        tx.oncomplete=res;tx.onerror=res;tx.onabort=res;
+      }catch(e){res()}
+    });
+  });
+}
+function distanciaRosto(a,b){
+  var soma=0;for(var i=0;i<128;i++){var d=a[i]-b[i];soma+=d*d}
+  return Math.sqrt(soma);
+}
+function descritoresDaFoto(f){
+  var chave=CODIGO+"|"+(f.id||f.name);
+  if(descMemoria[chave])return Promise.resolve(descMemoria[chave]);
+  return lerDescCache(chave).then(function(cache){
+    if(cache)return cache;
+    /* previa (500px) ja costuma estar no cache do navegador pela
+       grade; rosto (400px) e reserva. Evita gerar derivada nova. */
+    var fontes=[f.previa,f.rosto].filter(Boolean);
+    function tentar(i){
+      if(i>=fontes.length)throw new Error("sem imagem");
+      return imagemDe(fontes[i]).catch(function(){return tentar(i+1)});
+    }
+    return tentar(0).then(function(img){
+      return faceapi.detectAllFaces(img,new faceapi.TinyFaceDetectorOptions({inputSize:256,scoreThreshold:0.45}))
+        .withFaceLandmarks(true).withFaceDescriptors();
+    }).then(function(rostos){
+      var desc=rostos.map(function(r){return r.descriptor});
+      return gravarDescCache(chave,desc).then(function(){return desc});
+    });
+  });
+}
+var rostoEncontradas=[],rostoSelecionadas={};
+function pintarResultadosRosto(){
+  var caixa=document.getElementById("rosto-resultados"),grade=document.getElementById("rosto-grade");
+  caixa.hidden=!rostoEncontradas.length;
+  var n=Object.keys(rostoSelecionadas).length;
+  document.getElementById("rosto-resultados-contador").textContent=
+    rostoEncontradas.length+" encontrada(s) · "+n+" selecionada(s)";
+  document.getElementById("rosto-baixar").disabled=!n;
+  document.getElementById("rosto-whatsapp").disabled=!n;
+  document.getElementById("rosto-baixar").textContent=n?"Baixar "+n+" selecionada(s)":"Baixar selecionadas";
+  grade.innerHTML="";
+  rostoEncontradas.forEach(function(f){
+    var k=chaveFoto(f),b=document.createElement("button");
+    b.type="button";b.className="rosto-item"+(rostoSelecionadas[k]?" selecionada":"");
+    b.setAttribute("aria-pressed",String(!!rostoSelecionadas[k]));
+    b.setAttribute("aria-label",(rostoSelecionadas[k]?"Desmarcar":"Marcar")+" foto encontrada");
+    var img=document.createElement("img");img.src=f.previa;img.alt="";img.loading="lazy";
+    var check=document.createElement("span");check.className="rosto-check";check.textContent="✓";
+    b.appendChild(img);b.appendChild(check);
+    b.addEventListener("click",function(){
+      if(rostoSelecionadas[k])delete rostoSelecionadas[k];else rostoSelecionadas[k]=true;
+      pintarResultadosRosto();
+    });
+    grade.appendChild(b);
+  });
+}
+function sincronizarSelecaoRosto(){
+  selecionadas={};
+  rostoEncontradas.forEach(function(f){if(rostoSelecionadas[chaveFoto(f)])selecionadas[chaveFoto(f)]=true});
+  minhasFotos=rostoEncontradas.slice();
+  modoSelecao=true;document.body.classList.add("modo-selecao");
+  filtro="Minhas fotos";paginaAtual=1;desenhar();
+}
+document.getElementById("rosto-todas").addEventListener("click",function(){
+  rostoEncontradas.forEach(function(f){rostoSelecionadas[chaveFoto(f)]=true});pintarResultadosRosto()});
+document.getElementById("rosto-limpar").addEventListener("click",function(){
+  rostoSelecionadas={};pintarResultadosRosto()});
+document.getElementById("rosto-baixar").addEventListener("click",function(){
+  sincronizarSelecaoRosto();fecharRosto();
+  baixarLote(listaSelecionadas(),"minhas-fotos-"+(CODIGO||"evento")+".zip",false)});
+document.getElementById("rosto-whatsapp").addEventListener("click",function(){
+  sincronizarSelecaoRosto();fecharRosto();enviarWhatsAppSelecionadas()});
 function procurarNasFotos(referencia){
-  var encontradas=[],i=0;
+  var geracao=++buscaRostoGeracao;
+  var encontradas=[],feitas=0,total=todas.length,inicio=Date.now();
+  rostoEncontradas=encontradas;rostoSelecionadas={};pintarResultadosRosto();
+  var fila=todas.slice();
   document.getElementById("rosto-barra").style.display="block";
   document.getElementById("pasta-anim").classList.add("ativa");
-  function proxima(){
-    if(i>=todas.length){
-      minhasFotos=encontradas;escaneando=false;
-      try{localStorage.setItem("minhas-fotos:"+CODIGO,JSON.stringify(encontradas.map(function(f){return f.id||f.name})))}catch(e){}
-      document.getElementById("pasta-anim").classList.remove("ativa");
-      rostoStatus.textContent=encontradas.length?("Achei você em "+encontradas.length+" foto"+(encontradas.length>1?"s":"")+"."):"Não te achei nas fotos desse evento.";
-      if(encontradas.length){
-        filtro="Minhas fotos";paginaAtual=1;
-        if(rostoModal.classList.contains("minimizado")){
-          rostoModal.classList.remove("aberta","minimizado");
-                    document.getElementById("rosto-pronto-texto").textContent="Pronto! Achei você em "+encontradas.length+" foto"+(encontradas.length>1?"s":"")+".";
-          var aviso=document.getElementById("rosto-pronto");aviso.classList.add("visivel");
-          setTimeout(function(){aviso.classList.remove("visivel")},12000);
-        }else setTimeout(function(){rostoModal.classList.remove("aberta");desenhar()},900);
-      }
-      return;
+  btnCancelarRosto.hidden=false;btnParcialRosto.hidden=true;
+  function pintarStatus(){
+    var pct=total?Math.round(feitas/total*100):100;
+    document.getElementById("rosto-barra-fill").style.width=pct+"%";
+    var resto="";
+    if(feitas>4&&feitas<total){
+      var seg=Math.max(1,Math.round((Date.now()-inicio)/feitas*(total-feitas)/1000));
+      resto=" · faltam ~"+seg+"s";
     }
-    rostoStatus.textContent="Procurando teu rosto… "+i+" de "+todas.length+" fotos";
-    document.getElementById("rosto-barra-fill").style.width=Math.round(i/todas.length*100)+"%";
-    var lote=todas.slice(i,i+4);i+=lote.length;
-    Promise.all(lote.map(function(f){
-      return imagemDe(f.rosto||f.previa)
-        .then(function(img){return faceapi.detectAllFaces(img,new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceLandmarks().withFaceDescriptors()})
-        .then(function(rostos){
-          if(rostos.some(function(r){return faceapi.euclideanDistance(referencia.descriptor,r.descriptor)<0.55}))encontradas.push(f);
-        }).catch(function(){});
-    })).then(proxima);
+    rostoStatus.textContent="Procurando teu rosto… "+feitas+" de "+total+" fotos ("+pct+"%)"+
+      (encontradas.length?" · já achei "+encontradas.length:"")+resto;
+    btnParcialRosto.hidden=!encontradas.length;
+    if(encontradas.length)btnParcialRosto.textContent="Ver na galeria ("+encontradas.length+")";
   }
-  proxima();
+  function concluir(cancelada){
+    if(!cancelada&&geracao!==buscaRostoGeracao)return;
+    escaneando=false;btnCancelarRosto.hidden=true;
+    document.getElementById("pasta-anim").classList.remove("ativa");
+    minhasFotos=encontradas;
+    try{localStorage.setItem("minhas-fotos:"+CODIGO,JSON.stringify(encontradas.map(function(f){return f.id||f.name})))}catch(e){}
+    document.getElementById("rosto-barra-fill").style.width=(total?Math.round(feitas/total*100):100)+"%";
+    rostoStatus.textContent=cancelada?
+      ("Busca cancelada em "+feitas+" de "+total+" fotos."+(encontradas.length?" Já tinha achado "+encontradas.length+".":"")):
+      (encontradas.length?("Achei você em "+encontradas.length+" foto"+(encontradas.length>1?"s":"")+"."):
+        "Não te achei nas fotos desse evento.");
+    btnParcialRosto.hidden=!encontradas.length;
+    pintarResultadosRosto();
+    if(encontradas.length){filtro="Minhas fotos";paginaAtual=1;desenhar()}
+  }
+  btnCancelarRosto.onclick=function(){buscaRostoGeracao++;concluir(true)};
+  btnParcialRosto.onclick=function(){
+    minhasFotos=encontradas;filtro="Minhas fotos";paginaAtual=1;
+    fecharRosto();desenhar();
+    document.getElementById("barra-filtros").scrollIntoView({behavior:"smooth"});
+  };
+  pintarStatus();
+  /* Concorrencia limitada: 2 no celular, 3 em tela grande. Nao trava
+     a rolagem e nao dispara centenas de downloads de uma vez. */
+  var trabalhadores=3;
+  var ativos=0;
+  function trabalhador(){
+    if(geracao!==buscaRostoGeracao)return;
+    var f=fila.shift();
+    if(!f){if(--ativos===0)concluir(false);return}
+    descritoresDaFoto(f).then(function(desc){
+      if(geracao!==buscaRostoGeracao)return;
+      if(desc.some(function(d){return distanciaRosto(referencia.descriptor,d)<0.55})){
+        encontradas.push(f);rostoSelecionadas[chaveFoto(f)]=true;pintarResultadosRosto();
+      }
+    }).catch(function(){}).then(function(){
+      if(geracao!==buscaRostoGeracao)return;
+      feitas++;pintarStatus();
+      /* Respira entre fotos para a pagina continuar responsiva. */
+      setTimeout(trabalhador,0);
+    });
+  }
+  for(var t=0;t<Math.min(trabalhadores,total||1);t++){ativos++;trabalhador()}
+  if(!total)concluir(false);
 }
 document.getElementById("rosto-pronto-ver").addEventListener("click",function(){
   document.getElementById("rosto-pronto").classList.remove("visivel");
@@ -2265,18 +2473,29 @@ document.getElementById("rosto-pronto-ver").addEventListener("click",function(){
 });
 document.getElementById("rosto-enviar").addEventListener("click",function(){
   document.getElementById("rosto-arquivo").click()});
+function referenciaDaImagem(img){
+  /* Reduz selfie grande antes de detectar: mais rapido, mesmo rosto. */
+  var maior=Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height);
+  var alvo=img;
+  if(maior>640){
+    var escala=640/maior,canvas=document.createElement("canvas");
+    canvas.width=Math.round((img.naturalWidth||img.width)*escala);
+    canvas.height=Math.round((img.naturalHeight||img.height)*escala);
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    alvo=canvas;
+  }
+  return faceapi.detectSingleFace(alvo,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.45}))
+    .withFaceLandmarks(true).withFaceDescriptor();
+}
 function tratarSelfie(input){
   input.addEventListener("change",function(){
   var arq=this.files&&this.files[0];this.value="";
-  if(!arq||escaneando)return;
+  if(!arq||escaneando||!rostoAtivo())return;
   escaneando=true;
-  rostoStatus.textContent="Lendo sua selfie…";
+  rostoStatus.textContent="Preparando o reconhecimento…";
   var url=URL.createObjectURL(arq);
-  carregarModelos().then(function(){return imagemDe(url)})
-  .then(function(img){
-    return faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:416}))
-      .withFaceLandmarks().withFaceDescriptor();
-  })
+  Promise.all([carregarModelos(),imagemDe(url)])
+  .then(function(res){rostoStatus.textContent="Lendo sua selfie…";return referenciaDaImagem(res[1])})
   .then(function(referencia){
     URL.revokeObjectURL(url);
     if(!referencia){escaneando=false;
@@ -2285,13 +2504,13 @@ function tratarSelfie(input){
     procurarNasFotos(referencia);
   })
   .catch(function(){escaneando=false;URL.revokeObjectURL(url);
-    rostoStatus.textContent="Não consegui ler essa foto. Tenta outra selfie."});
+    rostoStatus.textContent="Não consegui preparar o reconhecimento agora. Confere a internet e tenta de novo."});
   });
 }
 tratarSelfie(document.getElementById("rosto-arquivo"));
 tratarSelfie(document.getElementById("rosto-captura"));
 document.getElementById("rosto-escolher").addEventListener("click",function(){
-  if(escaneando)return;
+  if(escaneando||!rostoAtivo())return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     document.getElementById("rosto-captura").click();return;
   }
@@ -2315,13 +2534,13 @@ document.getElementById("rosto-escolher").addEventListener("click",function(){
     var bons=0,tentativas=0,descritores=[];
     (function olhar(){
       if(!cameraStream){escaneando=false;return}
-      faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:320}))
-        .withFaceLandmarks().withFaceDescriptor()
+      faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:256,scoreThreshold:0.45}))
+        .withFaceLandmarks(true).withFaceDescriptor()
         .then(function(ref){
-          if(ref&&ref.detection.score>0.75){
+          if(ref&&ref.detection.score>0.7){
             bons++;descritores.push(ref.descriptor);
-            rostoStatus.textContent=bons<3?"Isso… gira um pouquinho a cabeça":"Rosto escaneado ✓";
-            if(bons>=3){
+            rostoStatus.textContent=bons<2?"Isso… gira um pouquinho a cabeça":"Rosto escaneado ✓";
+            if(bons>=2){
               var medio=new Float32Array(128);
               descritores.forEach(function(d){for(var i=0;i<128;i++)medio[i]+=d[i]/descritores.length});
               pararCamera();
@@ -2330,9 +2549,9 @@ document.getElementById("rosto-escolher").addEventListener("click",function(){
             }
           }else{bons=0;descritores=[];
             rostoStatus.textContent="Encaixa o rosto no oval, num lugar iluminado…"}
-          if(++tentativas>160){pararCamera();escaneando=false;
+          if(++tentativas>120){pararCamera();escaneando=false;
             rostoStatus.textContent="Não consegui escanear. Usa o botão Enviar selfie da galeria.";return}
-          setTimeout(olhar,300);
+          setTimeout(olhar,250);
         }).catch(function(){setTimeout(olhar,400)});
     })();
   })
