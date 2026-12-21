@@ -1,0 +1,23 @@
+name: sync
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        run: |
+          set -e
+          base=https://jobs-fotografias.alissonlira.com.br
+          mkdir -p assets/css assets/js
+          for f in index.html admin.html evento.html assets/css/style.css assets/js/app.js assets/js/edicao-popup.js assets/js/exemplos.js assets/js/marca-agua.js assets/js/novidades.js assets/js/presets-xmp.js assets/js/qrcode.min.js; do curl -fsSL "$base/$f" -o "$f"; done
+          if grep -R -q "service_role" index.html admin.html evento.html assets; then echo SECRET; exit 1; fi
+          printf 'jobs-fotografias.alissonlira.com.br\n' > CNAME
+          touch .nojekyll
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Sync static site" || echo nochange
+          git push
