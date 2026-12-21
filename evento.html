@@ -405,12 +405,12 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 #rosto-modal.minimizado>div{pointer-events:auto;width:300px!important;max-width:86vw;padding:16px!important;box-shadow:0 18px 44px rgba(0,0,0,.28);border:1px solid #e7ddcb}
 #rosto-modal.minimizado h2{font-size:19px!important}
 #rosto-modal.minimizado .rosto-intro,#rosto-modal.minimizado #rosto-camera,#rosto-modal.minimizado .pasta-anim{display:none!important}
-#rosto-minimizar{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid #e7ddcb;background:#fff;font-size:17px;line-height:1;cursor:pointer;color:#6f6a61}
+#rosto-minimizar{width:34px;height:34px;border-radius:50%;border:1px solid #e7ddcb;background:#fff;font-size:17px;line-height:1;cursor:pointer;color:#6f6a61}
 #rosto-pronto{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);background:#2e2a24;color:#fff;border-radius:14px;padding:14px 18px;z-index:80;display:flex;gap:14px;align-items:center;box-shadow:0 18px 44px rgba(0,0,0,.35);transition:transform .35s;font-size:14px;max-width:92vw}
 #rosto-pronto.visivel{transform:translate(-50%,0)}
 #rosto-pronto button{background:#e85d04;color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;flex:none}
 
-.rosto-linha{display:flex;justify-content:flex-end;max-width:1100px;margin:14px auto 0;padding:0 4px}
+.rosto-linha{display:flex;justify-content:center;max-width:1100px;margin:14px auto 0;padding:0 4px}
 .rosto-sutil{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #e7ddcb;color:#4a453c;border-radius:999px;padding:9px 16px;font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(60,45,20,.06)}
 .rosto-sutil:hover{border-color:#c9a45c;color:#211708}
 .rosto-sutil svg{width:17px;height:17px;fill:none;stroke:#b98f3e;stroke-width:1.8;stroke-linecap:round}
@@ -524,7 +524,6 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
       <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">Separar minhas fotos</h2>
       <div class="rosto-botoes">
         <button type="button" id="rosto-minimizar" aria-label="Minimizar">−</button>
-        <button type="button" id="rosto-x" aria-label="Fechar">✕</button>
       </div>
     </div>
     <p class="rosto-intro" style="color:#6f6a61;font-size:14px;line-height:1.55;margin:10px 0 18px">Igual desbloquear o celular: olha pra câmera e a gente escaneia teu rosto na hora. Nada fica salvo nem sai do teu aparelho.</p>
@@ -537,7 +536,6 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
     <div class="acoes" style="margin:0">
       <button class="escuro" id="rosto-escolher">Escanear meu rosto</button>
       <button id="rosto-enviar">Enviar selfie da galeria</button>
-      <button id="rosto-fechar">Fechar</button>
     </div>
     <div class="pasta-anim" id="pasta-anim" aria-hidden="true">
       <div class="pasta"><div class="tras"></div><div class="foto-mini"></div><div class="frente"></div></div>
@@ -2205,7 +2203,6 @@ document.getElementById("ver-qr").addEventListener("click",function(){
 var minhasFotos=null,escaneando=false;
 var rostoModal=document.getElementById("rosto-modal"),rostoStatus=document.getElementById("rosto-status");
 var btnRosto=document.getElementById("abrir-rosto");if(btnRosto)btnRosto.addEventListener("click",function(){rostoModal.classList.add("aberta")});
-document.getElementById("rosto-fechar").addEventListener("click",function(){rostoModal.classList.remove("aberta","minimizado")});
 document.getElementById("rosto-minimizar").addEventListener("click",function(ev){
   ev.stopPropagation();
   var min=rostoModal.classList.toggle("minimizado");
@@ -2213,13 +2210,12 @@ document.getElementById("rosto-minimizar").addEventListener("click",function(ev)
   this.setAttribute("aria-label",min?"Maximizar":"Minimizar");
   if(min)pararCamera();
 });
-rostoModal.addEventListener("click",function(ev){if(ev.target===this)rostoModal.classList.remove("aberta")});
+rostoModal.addEventListener("click",function(ev){if(ev.target===this){rostoModal.classList.remove("aberta","minimizado");pararCamera()}});
 var cameraStream=null;
 function pararCamera(){
   if(cameraStream){cameraStream.getTracks().forEach(function(t){t.stop()});cameraStream=null}
   document.getElementById("rosto-camera").style.display="none";
 }
-document.getElementById("rosto-fechar").addEventListener("click",pararCamera);
 function carregarModelos(){
   var base="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/";
   return carregarScript(base+"dist/face-api.js").then(function(){return Promise.all([
@@ -2275,8 +2271,6 @@ document.getElementById("rosto-pronto-ver").addEventListener("click",function(){
 });
 document.getElementById("rosto-enviar").addEventListener("click",function(){
   document.getElementById("rosto-arquivo").click()});
-document.getElementById("rosto-x").addEventListener("click",function(){
-  rostoModal.classList.remove("aberta","minimizado");pararCamera()});
 function tratarSelfie(input){
   input.addEventListener("change",function(){
   var arq=this.files&&this.files[0];this.value="";
