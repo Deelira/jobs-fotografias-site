@@ -2555,6 +2555,13 @@ function carregarLinksEventosBanco(){
       return r;
     })
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(function(linhas){
+      // RLS atual pode devolver [] para authenticated sem policy de
+      // select, enquanto anon ainda le. Nao esconder eventos criados:
+      // confirma pela leitura anon ate fechar anon com policy certa.
+      if(linhas&&linhas.length)return linhas;
+      return buscar(SB_KEY).then(function(r){return r.ok?r.json():linhas});
+    })
     .then(function(linhas){eventosBanco=linhas||[];renderLinksCriados();
       renderDashboardPainel();aplicarFiltrosPainel()})
     .catch(function(){/* falha de leitura nao apaga links ja mostrados */
