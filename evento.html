@@ -811,8 +811,23 @@ function desenharFotografos(){
 }
 function cartao(f){
   var div=document.createElement("div");div.className="foto";
-  var img=document.createElement("img");img.loading="lazy";img.alt="Foto do evento";
-  img.src=f.previa;img.decoding="async";
+  var img=document.createElement("img");img.loading="lazy";img.alt="";
+  img.decoding="async";
+  /* Miniatura que falha (rede/derivada ainda gerando) tenta de novo
+     com cache-bust em vez de mostrar icone quebrado; fundo do cartao
+     segura o lugar enquanto carrega. */
+  var tentativas=0;
+  img.addEventListener("error",function(){
+    tentativas++;
+    if(tentativas<=3){
+      setTimeout(function(){
+        img.src=f.previa+(f.previa.indexOf("?")>-1?"&":"?")+"tentativa="+tentativas+"-"+Date.now();
+      },1200*tentativas);
+    }else{
+      img.style.opacity="0";
+    }
+  });
+  img.src=f.previa;
   var b=document.createElement("button");b.className="baixar";b.textContent="\u2193";
   b.setAttribute("aria-label","Baixar foto");
   b.addEventListener("click",function(ev){ev.stopPropagation();baixarFoto(f,b)});
