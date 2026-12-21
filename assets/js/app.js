@@ -684,7 +684,7 @@ on("form-login","submit",function(e){
     try{localStorage.setItem("jobs-sb-token",dados.access_token);if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh",dados.refresh_token);sessionStorage.removeItem("jobs-sb-token")}catch(err){}
     $("login-erro").textContent="";
     document.documentElement.classList.add("adm-conectado");
-    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarFeed();carregarLinksEventosBanco();
+    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarLinksEventosBanco();if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
   })
   .catch(function(){$("login-erro").textContent="E-mail ou senha incorretos. Confere e tenta de novo."});
 });
@@ -2540,7 +2540,11 @@ function renderLinksCriados(){
   }
   aplicarFiltrosPainel();
 }
-function carregarLinksEventosBanco(){
+var carregarLinksPromise=null,carregarLinksUltima=0;
+try{var cacheEventosBanco=JSON.parse(localStorage.getItem("jobs-eventos-banco-cache")||"null");if(Array.isArray(cacheEventosBanco)&&cacheEventosBanco.length)eventosBanco=cacheEventosBanco}catch(e){}
+function carregarLinksEventosBanco(forcar){
+  if(carregarLinksPromise)return carregarLinksPromise;
+  if(!forcar&&Date.now()-carregarLinksUltima<4000)return Promise.resolve(eventosBanco);
   if(!$("lista-links-eventos"))return;
   // Manifesto interno (pasta do Drive, capa, fotografos) so com o
   // login do painel: anon nao le mais eventos_live. Sem token, a
@@ -2550,7 +2554,7 @@ function carregarLinksEventosBanco(){
     return fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,tema:manifesto->>tema&order=codigo.asc",
       {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token},cache:"no-store"});
   };
-  sbTokenValido().then(buscar).then(function(r){
+  carregarLinksPromise=sbTokenValido().then(buscar).then(function(r){
       if(r.status===401)return sbRenovarToken().then(buscar);
       return r;
     })
@@ -2562,10 +2566,13 @@ function carregarLinksEventosBanco(){
       if(linhas&&linhas.length)return linhas;
       return buscar(SB_KEY).then(function(r){return r.ok?r.json():linhas});
     })
-    .then(function(linhas){eventosBanco=linhas||[];renderLinksCriados();
-      renderDashboardPainel();aplicarFiltrosPainel()})
+    .then(function(linhas){eventosBanco=linhas||[];carregarLinksUltima=Date.now();
+      try{localStorage.setItem("jobs-eventos-banco-cache",JSON.stringify(eventosBanco))}catch(e){}
+      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()})
     .catch(function(){/* falha de leitura nao apaga links ja mostrados */
-      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()});
+      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()})
+    .then(function(){carregarLinksPromise=null;return eventosBanco});
+  return carregarLinksPromise;
 }
 // Ao voltar pra aba do painel, reconfere: evento criado em outro
 // aparelho aparece sem precisar recarregar a página.
@@ -2573,7 +2580,7 @@ document.addEventListener("visibilitychange",function(){
   if(!document.hidden)carregarLinksEventosBanco();
 });
 window.addEventListener("focus",carregarLinksEventosBanco);
-on("atualizar-links","click",carregarLinksEventosBanco);
+on("atualizar-links","click",function(){carregarLinksEventosBanco(true)});
 function renderPainel(){
   var lg=$("lista-galerias");if(!lg)return;lg.innerHTML="";
   if(!galerias.length){
@@ -3014,8 +3021,7 @@ if($("form-login")&&$("painel")&&sbToken()){
     return fetch(SB_URL+"/auth/v1/user",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token}});
   }).then(function(r){if(!r.ok)sairPainel()}).catch(function(){});
 }
-carregarFeed();
-renderLive();renderPainel();carregarLinksEventosBanco();
+renderLive();renderPainel();renderLinksCriados();carregarLinksEventosBanco();if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
 
 /* ===== Favoritos para story — botão próprio em cada evento =====
    Sem seção solta na página e fora do Editar: cada evento tem o
