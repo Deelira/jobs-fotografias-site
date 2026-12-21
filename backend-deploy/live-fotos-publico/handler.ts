@@ -30,9 +30,9 @@ import {
   chaveDaFoto, configHash, tokenFoto, caminhoDerivada, codigoValido,
   chaveValida,
   // @ts-ignore
-} from "https://raw.githubusercontent.com/Deelira/jobs-fotografias-site/main/backend-deploy/live-fotos-publico/core.js";
+} from "./core.js";
 // @ts-ignore
-import { MARCA_STRIP_BASE64 } from "https://raw.githubusercontent.com/Deelira/jobs-fotografias-site/main/backend-deploy/live-fotos-publico/marca-strip.js";
+import { MARCA_STRIP_BASE64 } from "./marca-strip.js";
 import {
   ImageMagick, initializeImageMagick, MagickFormat, CompositeOperator,
   Point, Percentage, Gravity,
@@ -146,7 +146,7 @@ async function manifestoPublico(req: Request, codigo: string) {
       nome: ev.nome || codigo, codigo, ativo: ev.ativo !== false, expirado: true, fotos: [],
       momentos: [], fotografos: fotografosPublicos(m.fotografos),
       capaId: "", capaUrl: "", dataEvento: m.dataEvento || "",
-      marcaDagua: config.marca, tema: m.tema || null, edicao: null,
+      marcaDagua: config.marca, buscaRosto: false, tema: m.tema || null, edicao: null,
     }, 200, { "Cache-Control": "no-store" });
   }
   const cfg = await configHash(config);
@@ -175,7 +175,7 @@ async function manifestoPublico(req: Request, codigo: string) {
     previa: urlDe(f.chave, "previa"),
     src: urlDe(f.chave, "src"),
     download: urlDe(f.chave, "download"),
-    rosto: urlDe(f.chave, "rosto"),
+    rosto: m.buscaRosto === true ? urlDe(f.chave, "rosto") : "",
     criadaEm: f.criadaEm || null,
     camera: f.camera || "",
     fotografo: f.fotografo || "",
@@ -202,7 +202,7 @@ async function manifestoPublico(req: Request, codigo: string) {
     nome: ev.nome || codigo, codigo, ativo: ev.ativo !== false, expirado: false, fotos, momentos,
     fotografos: fotografosPublicos(m.fotografos),
     capaId, capaUrl, dataEvento: m.dataEvento || "",
-    marcaDagua: config.marca, tema: m.tema || null,
+    marcaDagua: config.marca, buscaRosto: m.buscaRosto === true, tema: m.tema || null,
     // AL Vision ja vem embutido na derivada; filtro CSS duplicaria.
     edicao: null,
   }, 200, {
@@ -622,7 +622,7 @@ async function migrarChaves(req: Request) {
   return json({ ok: true, mapa });
 }
 
-export async function handle(req: Request) {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const url = new URL(req.url);
   const rota = url.pathname.split("/").filter(Boolean).pop() || "";
@@ -643,4 +643,4 @@ export async function handle(req: Request) {
   } catch (e) {
     return erroJson(500, String((e as Error).message || e).slice(0, 200));
   }
-}
+});
