@@ -681,7 +681,7 @@ on("form-login","submit",function(e){
     body:JSON.stringify({email:email,password:senha})})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
   .then(function(dados){
-    try{localStorage.setItem("jobs-sb-token",dados.access_token);sessionStorage.removeItem("jobs-sb-token")}catch(err){}
+    try{localStorage.setItem("jobs-sb-token",dados.access_token);if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh",dados.refresh_token);sessionStorage.removeItem("jobs-sb-token")}catch(err){}
     $("login-erro").textContent="";
     document.documentElement.classList.add("adm-conectado");
     $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarFeed();carregarLinksEventosBanco();
@@ -2545,14 +2545,20 @@ function carregarLinksEventosBanco(){
   // Manifesto interno (pasta do Drive, capa, fotografos) so com o
   // login do painel: anon nao le mais eventos_live. Sem token, a
   // lista fica com os eventos locais ate entrar no painel.
-  if(!sbToken()){eventosBanco=[];renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel();return}
-  fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,tema:manifesto->>tema&order=codigo.asc",
-    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
+  if(!sbToken()){renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel();return}
+  var buscar=function(token){
+    return fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,tema:manifesto->>tema&order=codigo.asc",
+      {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token},cache:"no-store"});
+  };
+  sbTokenValido().then(buscar).then(function(r){
+      if(r.status===401)return sbRenovarToken().then(buscar);
+      return r;
+    })
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .then(function(linhas){eventosBanco=linhas||[];renderLinksCriados();
       renderDashboardPainel();aplicarFiltrosPainel()})
-    .catch(function(){eventosBanco=[];renderLinksCriados();
-      renderDashboardPainel();aplicarFiltrosPainel()});
+    .catch(function(){/* falha de leitura nao apaga links ja mostrados */
+      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()});
 }
 // Ao voltar pra aba do painel, reconfere: evento criado em outro
 // aparelho aparece sem precisar recarregar a página.
@@ -2730,8 +2736,34 @@ if(params.get("galeria")&&$("codigo")){mostrar("cliente");$("codigo").value=para
 var SB_URL="https://xlwtwfnfkpsuktjhlraf.supabase.co";
 var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhsd3R3Zm5ma3BzdWt0amhscmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNzYsImV4cCI6MjExMjc4MDM3Nn0.DLoYZyDZ_XPxQNxi18AHWFb4iXtd4M3XQC3ZCZlpp-Q";
 function sbToken(){try{return localStorage.getItem("jobs-sb-token")||sessionStorage.getItem("jobs-sb-token")||""}catch(e){return ""}}
+var sbRefreshPromise=null;
+function sbTokenExpirando(token){
+  try{var parte=token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+    var dados=JSON.parse(atob(parte));return !dados.exp||dados.exp*1000<Date.now()+120000}catch(e){return true}
+}
+function sbRenovarToken(){
+  var refresh="";try{refresh=localStorage.getItem("jobs-sb-refresh")||""}catch(e){}
+  if(!refresh)return Promise.resolve(sbToken());
+  if(sbRefreshPromise)return sbRefreshPromise;
+  sbRefreshPromise=fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+    headers:{"apikey":SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({refresh_token:refresh})})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(dados){
+    try{localStorage.setItem("jobs-sb-token",dados.access_token);
+      if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh",dados.refresh_token)}catch(e){}
+    return dados.access_token;
+  }).catch(function(){return sbToken()})
+  .then(function(t){sbRefreshPromise=null;return t});
+  return sbRefreshPromise;
+}
+function sbTokenValido(){
+  var token=sbToken();
+  if(token&&sbTokenExpirando(token))return sbRenovarToken();
+  return Promise.resolve(token);
+}
 function sairPainel(){
-  try{localStorage.removeItem("jobs-sb-token");sessionStorage.removeItem("jobs-sb-token")}catch(e){}
+  try{localStorage.removeItem("jobs-sb-token");localStorage.removeItem("jobs-sb-refresh");sessionStorage.removeItem("jobs-sb-token")}catch(e){}
   document.documentElement.classList.remove("adm-conectado");
   if($("form-login"))$("form-login").hidden=false;
   if($("painel"))$("painel").hidden=true;
@@ -2971,9 +3003,9 @@ function renderPostsPainel(){
 if($("form-login")&&$("painel")&&sbToken()){
   document.documentElement.classList.add("adm-conectado");
   $("form-login").hidden=true;$("painel").hidden=false;
-  fetch(SB_URL+"/auth/v1/user",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()}})
-    .then(function(r){if(!r.ok)sairPainel()})
-    .catch(function(){});
+  sbTokenValido().then(function(token){
+    return fetch(SB_URL+"/auth/v1/user",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token}});
+  }).then(function(r){if(!r.ok)sairPainel()}).catch(function(){});
 }
 carregarFeed();
 renderLive();renderPainel();carregarLinksEventosBanco();

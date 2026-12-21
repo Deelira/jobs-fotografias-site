@@ -65,6 +65,7 @@ function erroJson(status: number, mensagem: string) {
 // ---------- banco (service role, so no servidor) ----------
 async function rest(caminho: string, opcoes: RequestInit = {}) {
   const r = await fetch(SB_URL + caminho, {
+    signal: AbortSignal.timeout(10000),
     ...opcoes,
     headers: {
       apikey: SERVICE,
@@ -525,6 +526,7 @@ async function preparar(req: Request) {
   const m = ev.manifesto || {};
   if (linkExpirado(m)) return json({ ok: true, expirado: true, processadas: 0 });
   const config = configDoManifesto(m);
+  if (!config.marca) return json({ ok: true, semMarca: true, processadas: 0 });
   const cfg = await configHash(config);
   const fotos = await garantirChaves(
     codigo, Array.isArray(m.fotos) ? m.fotos.filter((f: any) => f && f.id) : []
