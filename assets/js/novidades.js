@@ -19,6 +19,13 @@ const NOVIDADES_CONFIG = {
   "selo": "#e5484d",
     "novidades": [
     {
+      "id": "adicionar-fotografos-editar-2026-12-21",
+      "data": "21/12/2026",
+      "titulo": "Adicionar mais fotógrafos em evento já criado 📸",
+      "texto": "Agora a quantidade de fotógrafos não fica presa na criação: no Editar de cada evento dá para aumentar a quantidade (até 6), escrever o nome de quem entrou e colar o link da pasta do Drive dele. Cada fotógrafo continua com a sua pasta separada e a página do evento ganha o filtro com o nome de cada um, sem misturar as fotos e sem mexer no link nem no QR Code já entregues.",
+      "comoUsar": "Links criados → Editar no evento → Fotógrafos do evento → aumenta a quantidade, preenche nome e pasta de cada um → Salvar alterações."
+    },
+    {
       "id": "selecionar-todos-partes-2026-12-20",
       "data": "20/12/2026",
       "titulo": "Selecionar várias fotos, baixar de uma vez e enviar no WhatsApp",

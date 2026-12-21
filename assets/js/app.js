@@ -1611,9 +1611,14 @@ function acoesEventoCriado(ev){
       area.innerHTML="<form class='editar-evento'>"+
         "<label>Nome do evento<input class='ed-nome' required></label>"+
         "<label>Data do evento<input class='ed-data' type='date'></label>"+
-        "<label>Link da pasta do Google Drive<input class='ed-drive' type='url' placeholder='Cole o link da pasta compartilhada'></label>"+
+        "<fieldset style='border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:12px;margin:12px 0'>"+
+        "<legend style='padding:0 8px;font-weight:700'>Fotógrafos do evento</legend>"+
+        "<label>Quantidade de fotógrafos<select class='ed-qtd-fotografos' aria-label='Quantidade de fotógrafos do evento'>"+
+        "<option value='1'>1 fotógrafo</option><option value='2'>2 fotógrafos</option>"+
+        "<option value='3'>3 fotógrafos</option><option value='4'>4 fotógrafos</option>"+
+        "<option value='5'>5 fotógrafos</option><option value='6'>6 fotógrafos</option></select></label>"+
         "<div class='ed-drives-fotografos'></div>"+
-        "<p class='nota ed-drive-nota'>Trocando o link, a sincronização passa a ler a pasta nova. As fotos já publicadas continuam na página e não duplicam.</p>"+
+        "<p class='nota ed-drive-nota'>Dá para <strong>adicionar mais fotógrafos</strong> a qualquer momento: aumenta a quantidade, escreve o nome e cola o link da pasta do Drive de cada um — pasta separada por fotógrafo, compartilhada como “qualquer pessoa com o link”. A página do evento ganha o filtro com o nome de cada um. Trocando um link, a sincronização passa a ler a pasta nova; as fotos já publicadas continuam na página e não duplicam.</p></fieldset>"+
         "<fieldset style='border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:12px;margin:12px 0'>"+
         "<legend style='padding:0 8px;font-weight:700'>Foto de capa do evento (opcional)</legend>"+
         "<img class='capa-upload-preview ed-capa-preview' alt='Foto de capa atual do evento' hidden>"+
@@ -1657,8 +1662,6 @@ function acoesEventoCriado(ev){
         "<p class='nota ed-feedback' role='status'></p></form>";
       area.querySelector(".ed-nome").value=ev.nome||"";
       area.querySelector(".ed-data").value=(ev.data||"").slice(0,10);
-      area.querySelector(".ed-drive").value=ev.pastaDrive?
-        "https://drive.google.com/drive/folders/"+ev.pastaDrive:(ev.driveLink||"");
       /* Drive editavel depois de criado: 1 fotografo usa o campo geral;
          2+ ganham um campo por fotografo, sem misturar as pastas. */
       var fotografosDoEvento=detalheFotografos(
@@ -1666,47 +1669,62 @@ function acoesEventoCriado(ev){
       if(fotografosDoEvento.length===1&&!fotografosDoEvento[0].pasta&&ev.pastaDrive)
         fotografosDoEvento[0].pasta=ev.pastaDrive;
       var driveMexido=false;
-      function pintarCamposDriveEditar(){
+      /* Quantidade editavel: da para ADICIONAR fotografos depois de
+         criado (1 -> 2 -> ... ate 6). Nao reduz abaixo do que ja
+         existe salvo, para nao orfanar foto ja publicada com o nome
+         de quem sairia. */
+      var fotografosOriginais=fotografosDoEvento.slice();
+      var qtdMinimaFotografos=Math.max(1,fotografosOriginais.length);
+      var selQtdFotografos=area.querySelector(".ed-qtd-fotografos");
+      function travarQtdMinima(){
+        [].forEach.call(selQtdFotografos.options,function(op){
+          op.disabled=parseInt(op.value,10)<qtdMinimaFotografos;});
+        if(parseInt(selQtdFotografos.value,10)<qtdMinimaFotografos)
+          selQtdFotografos.value=String(qtdMinimaFotografos);
+      }
+      function lerCamposFotografosEditar(){
+        var nomes=area.querySelectorAll(".ed-nome-fotografo");
+        var drives=area.querySelectorAll(".ed-drive-fotografo");
+        var lista=[];
+        for(var i=0;i<nomes.length;i++)
+          lista.push({nome:nomes[i].value,pasta:drives[i]?pastaDoLinkDrive(drives[i].value):""});
+        return lista;
+      }
+      function pintarCamposDriveEditar(listaPreservada){
         var caixa=area.querySelector(".ed-drives-fotografos");
-        var campoGeral=area.querySelector(".ed-drive");
-        var rotuloGeral=campoGeral.closest?campoGeral.closest("label"):null;
+        var qtd=Math.max(qtdMinimaFotografos,Math.min(6,parseInt(selQtdFotografos.value,10)||qtdMinimaFotografos));
+        selQtdFotografos.value=String(qtd);
+        var base=listaPreservada||fotografosDoEvento;
         caixa.innerHTML="";
-        if(fotografosDoEvento.length<=1){
-          if(rotuloGeral)rotuloGeral.style.display="";
-          var rotuloNomeUm=document.createElement("label");
-          rotuloNomeUm.textContent="Nome do fotógrafo";
-          var nomeUm=document.createElement("input");
-          nomeUm.className="ed-nome-fotografo";nomeUm.autocomplete="off";
-          nomeUm.placeholder="Ex.: Jobs";
-          nomeUm.value=fotografosDoEvento[0]?fotografosDoEvento[0].nome:"Jobs";
-          nomeUm.addEventListener("input",function(){driveMexido=true});
-          rotuloNomeUm.appendChild(nomeUm);caixa.appendChild(rotuloNomeUm);
-          return;
-        }
-        if(rotuloGeral)rotuloGeral.style.display="none";
-        fotografosDoEvento.forEach(function(f,indice){
+        for(var indice=0;indice<qtd;indice++)(function(indice){
+          var f=base[indice]||{nome:"",pasta:""};
           var bloco=document.createElement("div");
-          bloco.style.cssText="border-top:1px solid rgba(128,128,128,.25);margin-top:10px;padding-top:2px";
+          if(qtd>1)bloco.style.cssText="border-top:1px solid rgba(128,128,128,.25);margin-top:10px;padding-top:2px";
           var rotuloNome=document.createElement("label");
-          rotuloNome.textContent="Fotógrafo "+(indice+1)+" — nome";
+          rotuloNome.textContent=qtd===1?"Seu nome":"Fotógrafo "+(indice+1)+" — nome";
           var entradaNome=document.createElement("input");
           entradaNome.className="ed-nome-fotografo";entradaNome.autocomplete="off";
-          entradaNome.placeholder="Nome do fotógrafo "+(indice+1);
-          entradaNome.value=f.nome;
+          entradaNome.placeholder=indice===0?"Ex.: Jobs":(indice===1?"Ex.: Alisson":"Nome do fotógrafo "+(indice+1));
+          entradaNome.value=f.nome||"";
           entradaNome.addEventListener("input",function(){driveMexido=true});
           rotuloNome.appendChild(entradaNome);bloco.appendChild(rotuloNome);
           var rotulo=document.createElement("label");
-          rotulo.textContent="Link da pasta do Drive dele";
+          rotulo.textContent=qtd===1?"Link da pasta do Google Drive":"Link da pasta do Drive dele";
           var entrada=document.createElement("input");
           entrada.type="url";entrada.className="ed-drive-fotografo";
           entrada.autocomplete="off";
-          entrada.placeholder="Cole o link da pasta compartilhada dele";
+          entrada.placeholder="Cole o link da pasta compartilhada"+(qtd>1?" dele":"");
           entrada.value=f.pasta?"https://drive.google.com/drive/folders/"+f.pasta:"";
           entrada.addEventListener("input",function(){driveMexido=true});
           rotulo.appendChild(entrada);bloco.appendChild(rotulo);caixa.appendChild(bloco);
-        });
+        })(indice);
       }
-      area.querySelector(".ed-drive").addEventListener("input",function(){driveMexido=true});
+      selQtdFotografos.value=String(qtdMinimaFotografos);
+      travarQtdMinima();
+      selQtdFotografos.addEventListener("change",function(){
+        driveMexido=true;
+        pintarCamposDriveEditar(lerCamposFotografosEditar());
+      });
       pintarCamposDriveEditar();
       var temaMexido=false;
       var lerTemaEditar=montarSeletorTemaEvento(area.querySelector(".ed-temas-evento"),{
@@ -1837,7 +1855,10 @@ function acoesEventoCriado(ev){
           if(!buscaRostoMexida){buscaRostoAtual=m.buscaRosto===true;pintarRosto()}
           if(!driveMexido&&Array.isArray(m.fotografos)){
             var frescos=detalheFotografos(m.fotografos);
-            if(frescos.length){fotografosDoEvento=frescos;pintarCamposDriveEditar()}
+            if(frescos.length){fotografosDoEvento=frescos;fotografosOriginais=frescos.slice();
+              qtdMinimaFotografos=Math.max(1,frescos.length);
+              selQtdFotografos.value=String(qtdMinimaFotografos);travarQtdMinima();
+              pintarCamposDriveEditar()}
           }
           if(!temaMexido&&m.tema)lerTemaEditar.atualizar(m.tema);
         }).catch(function(){});
@@ -1847,50 +1868,41 @@ function acoesEventoCriado(ev){
         var nome=area.querySelector(".ed-nome").value.trim();
         var data=area.querySelector(".ed-data").value;
         var feedback=area.querySelector(".ed-feedback");
-        /* Nomes/quantidade de fotografos nascem na criacao; no Editar
-           troca-se o LINK da pasta de cada um, sem misturar. */
-        var fotografosExistentes=fotografosDoEvento.slice();
+        /* Quantidade editavel: adicionar fotografos depois de criado
+           vale aqui; cada um com nome proprio e pasta propria. */
+        var fotografosExistentes=fotografosOriginais.slice();
         var validadeEditada=validadeEscolhida();
         var temaEditado=normalizarTemaEvento(lerTemaEditar());
         var fotografosEditados=[],pasta="";
         if(!nome){feedback.textContent="O nome do evento não pode ficar vazio.";return}
         var renomeacoesFotografos=[];
-        if(fotografosExistentes.length>1){
-          var entradasDrive=area.querySelectorAll(".ed-drive-fotografo");
-          var entradasNome=area.querySelectorAll(".ed-nome-fotografo");
-          var pastasVistas={},nomesVistos={};
-          for(var iDrive=0;iDrive<fotografosExistentes.length;iDrive++){
-            var fotografoAtual=fotografosExistentes[iDrive];
-            var nomeFotografo=entradasNome[iDrive]?entradasNome[iDrive].value.trim().replace(/\s+/g," ").slice(0,40):"";
-            if(!nomeFotografo){
-              feedback.textContent="O nome do fotógrafo "+(iDrive+1)+" não pode ficar vazio.";return}
-            var chaveNome=normalizarFotografo(nomeFotografo);
-            if(nomesVistos[chaveNome]){
-              feedback.textContent="Tem nome de fotógrafo repetido: "+nomeFotografo+". Cada fotógrafo precisa de um nome diferente no filtro.";return}
-            nomesVistos[chaveNome]=true;
-            var valorDrive=entradasDrive[iDrive]?entradasDrive[iDrive].value.trim():"";
-            var pastaFotografo=pastaDoLinkDrive(valorDrive);
-            if(!valorDrive||!pastaFotografo){
-              feedback.textContent="O link da pasta do Drive de "+nomeFotografo+" não parece válido. Cola o link da pasta compartilhada dele.";return}
-            if(pastasVistas[pastaFotografo]){
-              feedback.textContent="A pasta de "+nomeFotografo+" é a mesma de "+pastasVistas[pastaFotografo]+". Cola um link diferente para cada fotógrafo, senão as fotos se misturam.";return}
-            pastasVistas[pastaFotografo]=nomeFotografo;
-            fotografosEditados.push({nome:nomeFotografo,pasta:pastaFotografo});
-            if(normalizarFotografo(fotografoAtual.nome)!==chaveNome)
-              renomeacoesFotografos.push({de:fotografoAtual.nome,para:nomeFotografo});
-          }
-          pasta=fotografosEditados[0].pasta;
-        }else{
-          pasta=pastaDoLinkDrive(area.querySelector(".ed-drive").value);
-          if(area.querySelector(".ed-drive").value.trim()&&!pasta){
-            feedback.textContent="Esse link do Drive não parece válido. Cola o link da pasta compartilhada.";return}
-          var entradaNomeUm=area.querySelector(".ed-nome-fotografo");
-          var nomeUmEditado=entradaNomeUm?entradaNomeUm.value.trim().replace(/\s+/g," ").slice(0,40):"";
-          if(!nomeUmEditado){feedback.textContent="O nome do fotógrafo não pode ficar vazio.";return}
-          fotografosEditados=[{nome:nomeUmEditado,pasta:pasta}];
-          if(fotografosExistentes[0]&&normalizarFotografo(fotografosExistentes[0].nome)!==normalizarFotografo(nomeUmEditado))
-            renomeacoesFotografos.push({de:fotografosExistentes[0].nome,para:nomeUmEditado});
+        var qtdEditada=Math.max(qtdMinimaFotografos,Math.min(6,parseInt(selQtdFotografos.value,10)||qtdMinimaFotografos));
+        var entradasDrive=area.querySelectorAll(".ed-drive-fotografo");
+        var entradasNome=area.querySelectorAll(".ed-nome-fotografo");
+        var pastasVistas={},nomesVistos={};
+        for(var iDrive=0;iDrive<qtdEditada;iDrive++){
+          var nomeFotografo=entradasNome[iDrive]?entradasNome[iDrive].value.trim().replace(/\s+/g," ").slice(0,40):"";
+          if(!nomeFotografo){
+            feedback.textContent=qtdEditada>1?"Escreve o nome do fotógrafo "+(iDrive+1)+" para o filtro da página funcionar.":"O nome do fotógrafo não pode ficar vazio.";return}
+          var chaveNome=normalizarFotografo(nomeFotografo);
+          if(nomesVistos[chaveNome]){
+            feedback.textContent="Tem nome de fotógrafo repetido: "+nomeFotografo+". Cada fotógrafo precisa de um nome diferente no filtro.";return}
+          nomesVistos[chaveNome]=true;
+          var valorDrive=entradasDrive[iDrive]?entradasDrive[iDrive].value.trim():"";
+          var pastaFotografo=pastaDoLinkDrive(valorDrive);
+          if(qtdEditada>1&&(!valorDrive||!pastaFotografo)){
+            feedback.textContent="Falta o link da pasta do Drive de "+nomeFotografo+". Cada fotógrafo precisa da sua pasta, para as fotos não se misturarem.";return}
+          if(valorDrive&&!pastaFotografo){
+            feedback.textContent="O link da pasta do Drive de "+nomeFotografo+" não parece válido. Cola o link da pasta compartilhada dele.";return}
+          if(pastaFotografo&&pastasVistas[pastaFotografo]){
+            feedback.textContent="A pasta de "+nomeFotografo+" é a mesma de "+pastasVistas[pastaFotografo]+". Cola um link diferente para cada fotógrafo, senão as fotos se misturam.";return}
+          if(pastaFotografo)pastasVistas[pastaFotografo]=nomeFotografo;
+          fotografosEditados.push({nome:nomeFotografo,pasta:pastaFotografo});
+          var fotografoAtual=fotografosExistentes[iDrive];
+          if(fotografoAtual&&normalizarFotografo(fotografoAtual.nome)!==chaveNome)
+            renomeacoesFotografos.push({de:fotografoAtual.nome,para:nomeFotografo});
         }
+        pasta=fotografosEditados[0].pasta;
         /* Capa: undefined = nao mexe; "" = remover; URL = nova capa. */
         function resolverCapa(){
           if(capaPendente==="remover")return Promise.resolve("");
@@ -1903,7 +1915,7 @@ function acoesEventoCriado(ev){
             atualizarLocalEvento(ev.codigo,{nome:nome,data:data,pastaDrive:pasta,
               capaUrl:capaUrl,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,buscaRosto:buscaRostoAtual,
               fotografos:limparFotografos(fotografosEditados),fotografosDetalhe:fotografosEditados,tema:temaEditado});
-            fotografosDoEvento=fotografosEditados;driveMexido=false;temaMexido=false;
+            fotografosDoEvento=fotografosEditados;fotografosOriginais=fotografosEditados.slice();qtdMinimaFotografos=Math.max(1,fotografosEditados.length);travarQtdMinima();driveMexido=false;temaMexido=false;
             feedback.textContent="Salvo neste aparelho ✓ (evento ainda não está no banco) Paleta/fonte: "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
             renderPainel();carregarLinksEventosBanco();
           }).catch(function(err){feedback.textContent=err.message});
@@ -1941,7 +1953,7 @@ function acoesEventoCriado(ev){
           atualizarLocalEvento(ev.codigo,{nome:nome,data:data,pastaDrive:pasta,
             capaUrl:capaUrlEditada,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,buscaRosto:buscaRostoAtual,
             fotografos:limparFotografos(fotografosEditados),fotografosDetalhe:fotografosEditados,tema:temaEditado});
-          fotografosDoEvento=fotografosEditados;driveMexido=false;temaMexido=false;
+          fotografosDoEvento=fotografosEditados;fotografosOriginais=fotografosEditados.slice();qtdMinimaFotografos=Math.max(1,fotografosEditados.length);travarQtdMinima();driveMexido=false;temaMexido=false;
           if(capaUrlEditada!==undefined){capaAtualUrl=capaUrlEditada;capaPendente=null;pintarCapaEd();
             infoCapaEd.textContent=capaUrlEditada?"Capa salva ✓ Ela fica só como capa, fora da galeria e do feed/site.":"Capa enviada removida ✓ Volta a valer a foto da galeria."}
           validadeAtual=normalizarValidade(validadeEditada);prazoMexido=false;
