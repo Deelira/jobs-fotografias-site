@@ -523,7 +523,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
     <div class="rosto-topo">
       <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:500">Separar minhas fotos</h2>
       <div class="rosto-botoes">
-        <button type="button" id="rosto-minimizar" aria-label="Minimizar">−</button>
+        <button type="button" id="rosto-x" aria-label="Fechar">✕</button>
       </div>
     </div>
     <p class="rosto-intro" style="color:#6f6a61;font-size:14px;line-height:1.55;margin:10px 0 18px">Igual desbloquear o celular: olha pra câmera e a gente escaneia teu rosto na hora. Nada fica salvo nem sai do teu aparelho.</p>
@@ -2203,13 +2203,7 @@ document.getElementById("ver-qr").addEventListener("click",function(){
 var minhasFotos=null,escaneando=false;
 var rostoModal=document.getElementById("rosto-modal"),rostoStatus=document.getElementById("rosto-status");
 var btnRosto=document.getElementById("abrir-rosto");if(btnRosto)btnRosto.addEventListener("click",function(){rostoModal.classList.add("aberta")});
-document.getElementById("rosto-minimizar").addEventListener("click",function(ev){
-  ev.stopPropagation();
-  var min=rostoModal.classList.toggle("minimizado");
-  this.textContent=min?"▢":"−";
-  this.setAttribute("aria-label",min?"Maximizar":"Minimizar");
-  if(min)pararCamera();
-});
+document.getElementById("rosto-x").addEventListener("click",function(){rostoModal.classList.remove("aberta","minimizado");pararCamera()});
 rostoModal.addEventListener("click",function(ev){if(ev.target===this){rostoModal.classList.remove("aberta","minimizado");pararCamera()}});
 var cameraStream=null;
 function pararCamera(){
@@ -2243,8 +2237,7 @@ function procurarNasFotos(referencia){
         filtro="Minhas fotos";paginaAtual=1;
         if(rostoModal.classList.contains("minimizado")){
           rostoModal.classList.remove("aberta","minimizado");
-          document.getElementById("rosto-minimizar").textContent="−";
-          document.getElementById("rosto-pronto-texto").textContent="Pronto! Achei você em "+encontradas.length+" foto"+(encontradas.length>1?"s":"")+".";
+                    document.getElementById("rosto-pronto-texto").textContent="Pronto! Achei você em "+encontradas.length+" foto"+(encontradas.length>1?"s":"")+".";
           var aviso=document.getElementById("rosto-pronto");aviso.classList.add("visivel");
           setTimeout(function(){aviso.classList.remove("visivel")},12000);
         }else setTimeout(function(){rostoModal.classList.remove("aberta");desenhar()},900);
