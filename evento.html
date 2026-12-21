@@ -526,7 +526,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
         <button type="button" id="rosto-x" aria-label="Fechar">✕</button>
       </div>
     </div>
-    <p class="rosto-intro" style="color:#6f6a61;font-size:14px;line-height:1.55;margin:10px 0 18px">Igual desbloquear o celular: olha pra câmera e a gente escaneia teu rosto na hora. Nada fica salvo nem sai do teu aparelho.</p>
+    <p class="rosto-intro" style="color:#6f6a61;font-size:14px;line-height:1.55;margin:10px 0 18px">Igual desbloquear o celular: encaixa o rosto no oval e gira um pouquinho a cabeça. Nada fica salvo nem sai do teu aparelho.</p>
     <div id="rosto-camera" style="display:none;position:relative;width:220px;height:280px;margin:0 auto 16px">
       <video id="rosto-video" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;border-radius:50%/42%;transform:scaleX(-1);background:#111"></video>
       <div style="position:absolute;inset:0;border:3px solid #c9a45c;border-radius:50%/42%;pointer-events:none"></div>
@@ -2291,8 +2291,55 @@ tratarSelfie(document.getElementById("rosto-arquivo"));
 tratarSelfie(document.getElementById("rosto-captura"));
 document.getElementById("rosto-escolher").addEventListener("click",function(){
   if(escaneando)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    document.getElementById("rosto-captura").click();return;
+  }
+  escaneando=true;
   rostoStatus.textContent="Abrindo a câmera…";
-  document.getElementById("rosto-captura").click();
+  var modelosProntos=carregarModelos();
+  Promise.race([
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}),
+    new Promise(function(_,rej){setTimeout(function(){rej(new Error("tempo"))},6000)})
+  ])
+  .then(function(stream){
+    cameraStream=stream;
+    var video=document.getElementById("rosto-video");
+    video.srcObject=stream;
+    document.getElementById("rosto-camera").style.display="block";
+    rostoStatus.textContent="Encaixa o rosto no oval…";
+    return modelosProntos.then(function(){return video.play().catch(function(){})});
+  })
+  .then(function(){
+    var video=document.getElementById("rosto-video");
+    var bons=0,tentativas=0,descritores=[];
+    (function olhar(){
+      if(!cameraStream){escaneando=false;return}
+      faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:320}))
+        .withFaceLandmarks().withFaceDescriptor()
+        .then(function(ref){
+          if(ref&&ref.detection.score>0.75){
+            bons++;descritores.push(ref.descriptor);
+            rostoStatus.textContent=bons<3?"Isso… gira um pouquinho a cabeça":"Rosto escaneado ✓";
+            if(bons>=3){
+              var medio=new Float32Array(128);
+              descritores.forEach(function(d){for(var i=0;i<128;i++)medio[i]+=d[i]/descritores.length});
+              pararCamera();
+              procurarNasFotos({descriptor:medio});
+              return;
+            }
+          }else{bons=0;descritores=[];
+            rostoStatus.textContent="Encaixa o rosto no oval, num lugar iluminado…"}
+          if(++tentativas>160){pararCamera();escaneando=false;
+            rostoStatus.textContent="Não consegui escanear. Usa o botão Enviar selfie da galeria.";return}
+          setTimeout(olhar,300);
+        }).catch(function(){setTimeout(olhar,400)});
+    })();
+  })
+  .catch(function(){
+    escaneando=false;pararCamera();
+    rostoStatus.textContent="A câmera ao vivo não abriu aqui dentro. Vou abrir a câmera do aparelho pra tirar a selfie.";
+    setTimeout(function(){document.getElementById("rosto-captura").click()},900);
+  });
 });
 })();
 </script>
