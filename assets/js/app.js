@@ -1104,12 +1104,13 @@ on("form-evento","submit",function(e){
   var validadeEvento=calcularValidade($("prazo-evento")?$("prazo-evento").value:"",
     $("data-evento")?$("data-evento").value:"");
   var temaEvento=normalizarTemaEvento(lerTemaNovoEvento());
+  var buscaRostoEvento=!!($("busca-rosto-sim")&&$("busca-rosto-sim").checked);
   var pastaDrive=fotografosEvento[0]?fotografosEvento[0].pasta:"";
   var driveLink=pastaDrive?"https://drive.google.com/drive/folders/"+pastaDrive:
     ($("drive-evento")?$("drive-evento").value.trim():"");
   var ocupados=eventos.map(function(ev){return String(ev.code||"").toUpperCase()});
   function criar(codigo,capaUrl){
-    eventoAtual={id:Date.now()+"",name:nome,date:$("data-evento").value,code:codigo,driveLink:driveLink,pastaDrive:pastaDrive,photos:[],capaUrl:capaUrl||"",edicao:edicaoEscolhida,fotografos:fotografosEvento,validade:validadeEvento,marcaDagua:true,tema:temaEvento};
+    eventoAtual={id:Date.now()+"",name:nome,date:$("data-evento").value,code:codigo,driveLink:driveLink,pastaDrive:pastaDrive,photos:[],capaUrl:capaUrl||"",edicao:edicaoEscolhida,fotografos:fotografosEvento,validade:validadeEvento,marcaDagua:true,tema:temaEvento,buscaRosto:buscaRostoEvento};
     eventos.unshift(eventoAtual);salvar("jobs-eventos",eventos);form.reset();capaNovoEvento=null;
     if($("capa-evento-preview"))$("capa-evento-preview").hidden=true;
     if($("capa-evento-remover"))$("capa-evento-remover").hidden=true;
@@ -1139,7 +1140,7 @@ on("form-evento","submit",function(e){
       return;
     }
     sbFetch("/rest/v1/eventos_live",{method:"POST",headers:{Prefer:"return=minimal"},
-      body:JSON.stringify({codigo:ev.code,nome:nome,pasta_drive:pastaDrive,ativo:true,manifesto:{fotos:[],dataEvento:ev.date||"",capaId:"",capaUrl:ev.capaUrl||"",edicao:ev.edicao||edicaoEscolhida,fotografos:ev.fotografos||fotografosEvento,validade:ev.validade||validadeEvento,tema:ev.tema||temaEvento}})})
+      body:JSON.stringify({codigo:ev.code,nome:nome,pasta_drive:pastaDrive,ativo:true,manifesto:{fotos:[],dataEvento:ev.date||"",capaId:"",capaUrl:ev.capaUrl||"",edicao:ev.edicao||edicaoEscolhida,fotografos:ev.fotografos||fotografosEvento,validade:ev.validade||validadeEvento,tema:ev.tema||temaEvento,buscaRosto:ev.buscaRosto===true}})})
 .then(function(){inicializarContador(ev.code);if($("live-feedback"))$("live-feedback").textContent=(ev.capaUrl?"Foto de capa enviada — ela fica só como capa, fora da galeria e do feed. ":"")+(pastaDrive?"Evento criado e pasta do Drive conectada: o site já está rastreando as fotos sozinho, com contador de acessos e downloads ligado. ":"Evento criado com a capa no topo da página; sem link do Drive, as fotos entram quando você conectar a pasta. ")+textoValidade(validadeEvento)+"."+(fotografosEvento.length>1?" Filtro por fotógrafo: "+fotografosEvento.map(function(f){return f.nome}).join(", ")+"." :"")+(edicaoEscolhida.ativo?" "+resumoEdicao(edicaoEscolhida):" Filtros desligados.");carregarLinksEventosBanco()})
     .catch(function(){if($("live-feedback"))$("live-feedback").textContent="Evento criado. A pasta do Drive ficou salva aqui; a conexão automática confirma no próximo acesso ao painel."});
   }
@@ -1518,6 +1519,7 @@ function atualizarLocalEvento(codigo,mudancas){
     if(mudancas.tema!=null)ev.tema=normalizarTemaEvento(mudancas.tema);
     if(mudancas.validade!=null)ev.validade=mudancas.validade;
     if(mudancas.marcaDagua!=null)ev.marcaDagua=mudancas.marcaDagua;
+    if(mudancas.buscaRosto!=null)ev.buscaRosto=mudancas.buscaRosto===true;
   });
   salvar("jobs-eventos",eventos);
 }
@@ -1638,6 +1640,11 @@ function acoesEventoCriado(ev){
         "<label style='display:flex;gap:10px;align-items:flex-start;margin:8px 0'><input type='radio' class='ed-marca-manter' name='ed-marca-"+ev.codigo+"' value='manter' checked style='width:20px;height:20px;margin-top:2px'><span><strong>Manter a marca d'água</strong> — @jobsfotografiacz na grade, na foto aberta e no download.</span></label>"+
         "<label style='display:flex;gap:10px;align-items:flex-start;margin:8px 0'><input type='radio' class='ed-marca-remover' name='ed-marca-"+ev.codigo+"' value='remover' style='width:20px;height:20px;margin-top:2px'><span><strong>Remover a marca d'água</strong> — as fotos deste evento ficam limpas na página e no download. Dá para voltar atrás aqui quando quiser.</span></label>"+
         "<p class='nota ed-marca-resumo' role='status'></p></fieldset>"+
+        "<fieldset style='border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:12px;margin:12px 0'>"+
+        "<legend style='padding:0 8px;font-weight:700'>Busca por rosto neste evento</legend>"+
+        "<label style='display:flex;gap:10px;align-items:flex-start;margin:8px 0'><input type='radio' class='ed-rosto-nao' name='ed-rosto-"+ev.codigo+"' value='nao' checked style='width:20px;height:20px;margin-top:2px'><span><strong>Ocultar</strong> — sem botão “Buscar minhas fotos” (bom para evento com poucas fotos).</span></label>"+
+        "<label style='display:flex;gap:10px;align-items:flex-start;margin:8px 0'><input type='radio' class='ed-rosto-sim' name='ed-rosto-"+ev.codigo+"' value='sim' style='width:20px;height:20px;margin-top:2px'><span><strong>Mostrar</strong> — convidado pode localizar as fotos dele por reconhecimento facial.</span></label>"+
+        "<p class='nota ed-rosto-resumo' role='status'></p></fieldset>"+
 
         "<fieldset style='border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:12px;margin:12px 0'>"+
         "<legend style='padding:0 8px;font-weight:700'>Adicionar filtros às fotos deste evento? (AL Vision)</legend>"+
@@ -1780,6 +1787,12 @@ function acoesEventoCriado(ev){
       radioMarcaRemover.addEventListener("change",function(){
         if(this.checked){marcaAtual=false;marcaMexida=true;pintarMarca()}});
       pintarMarca();
+      var buscaRostoAtual=ev.buscaRosto===true,buscaRostoMexida=false;
+      var radioRostoSim=area.querySelector(".ed-rosto-sim"),radioRostoNao=area.querySelector(".ed-rosto-nao"),resumoRosto=area.querySelector(".ed-rosto-resumo");
+      function pintarRosto(){radioRostoSim.checked=buscaRostoAtual;radioRostoNao.checked=!buscaRostoAtual;resumoRosto.textContent=buscaRostoAtual?"Hoje o botão de busca por rosto está visível neste evento.":"Hoje o botão de busca por rosto está oculto neste evento."}
+      radioRostoSim.addEventListener("change",function(){if(this.checked){buscaRostoAtual=true;buscaRostoMexida=true;pintarRosto()}});
+      radioRostoNao.addEventListener("change",function(){if(this.checked){buscaRostoAtual=false;buscaRostoMexida=true;pintarRosto()}});
+      pintarRosto();
       area.querySelector(".ed-codigo").textContent=ev.codigo;
       area.querySelector(".ed-cancelar").addEventListener("click",fecharArea);
       // AL Vision na edicao: habilitar/desabilitar/trocar filtro.
@@ -1821,6 +1834,7 @@ function acoesEventoCriado(ev){
           if(!edicaoPendente){edicaoAtual=m.edicao||null;pintarFiltrosEdicao()}
           if(!prazoMexido){validadeAtual=normalizarValidade(m.validade);pintarPrazo(true)}
           if(!marcaMexida){marcaAtual=m.marcaDagua!==false;pintarMarca()}
+          if(!buscaRostoMexida){buscaRostoAtual=m.buscaRosto===true;pintarRosto()}
           if(!driveMexido&&Array.isArray(m.fotografos)){
             var frescos=detalheFotografos(m.fotografos);
             if(frescos.length){fotografosDoEvento=frescos;pintarCamposDriveEditar()}
@@ -1887,7 +1901,7 @@ function acoesEventoCriado(ev){
           feedback.textContent=capaPendente&&capaPendente!=="remover"?"Enviando a foto de capa…":"Salvando…";
           resolverCapa().then(function(capaUrl){
             atualizarLocalEvento(ev.codigo,{nome:nome,data:data,pastaDrive:pasta,
-              capaUrl:capaUrl,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,
+              capaUrl:capaUrl,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,buscaRosto:buscaRostoAtual,
               fotografos:limparFotografos(fotografosEditados),fotografosDetalhe:fotografosEditados,tema:temaEditado});
             fotografosDoEvento=fotografosEditados;driveMexido=false;temaMexido=false;
             feedback.textContent="Salvo neste aparelho ✓ (evento ainda não está no banco) Paleta/fonte: "+temaEventoPorId(temaEditado).nome+". "+textoValidade(validadeEditada)+".";
@@ -1911,6 +1925,7 @@ function acoesEventoCriado(ev){
             if(capaUrlEditada!==undefined){m.capaUrl=capaUrlEditada;if(capaUrlEditada)m.capaId=""}
             if(edicaoPendente)m.edicao=edicaoPendente;
             m.marcaDagua=marcaAtual;
+            m.buscaRosto=buscaRostoAtual;
             m.fotografos=fotografosEditados;
             m.tema=temaEditado;
             if(renomeacoesFotografos.length&&Array.isArray(m.fotos)){
@@ -1924,7 +1939,7 @@ function acoesEventoCriado(ev){
         })
         .then(function(){
           atualizarLocalEvento(ev.codigo,{nome:nome,data:data,pastaDrive:pasta,
-            capaUrl:capaUrlEditada,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,
+            capaUrl:capaUrlEditada,edicao:edicaoPendente||undefined,validade:validadeEditada,marcaDagua:marcaAtual,buscaRosto:buscaRostoAtual,
             fotografos:limparFotografos(fotografosEditados),fotografosDetalhe:fotografosEditados,tema:temaEditado});
           fotografosDoEvento=fotografosEditados;driveMexido=false;temaMexido=false;
           if(capaUrlEditada!==undefined){capaAtualUrl=capaUrlEditada;capaPendente=null;pintarCapaEd();
@@ -2394,7 +2409,7 @@ function eventosParaLinks(){
       pastaDrive:ev.pastaDrive||"",driveLink:ev.driveLink||"",capaId:ev.capaId||"",capaUrl:ev.capaUrl||"",edicao:ev.edicao||null,
       fotografos:limparFotografos(ev.fotografos||[]),
       fotografosDetalhe:detalheFotografos(ev.fotografos||[]),
-      validade:normalizarValidade(ev.validade),marcaDagua:ev.marcaDagua!==false,tema:normalizarTemaEvento(ev.tema)};
+      validade:normalizarValidade(ev.validade),marcaDagua:ev.marcaDagua!==false,buscaRosto:ev.buscaRosto===true,tema:normalizarTemaEvento(ev.tema)};
   });
   (eventosBanco||[]).forEach(function(linha){
     var chave=String(linha.codigo||"").toUpperCase();if(!chave)return;
@@ -2409,6 +2424,7 @@ function eventosParaLinks(){
     if(linha.validade!==undefined)atual.validade=normalizarValidade(linha.validade);
     if(linha.marcaDagua!==undefined&&linha.marcaDagua!==null)atual.marcaDagua=linha.marcaDagua!==false&&linha.marcaDagua!=="false";
     if(linha.tema!==undefined&&linha.tema!==null)atual.tema=normalizarTemaEvento(linha.tema);
+    if(linha.buscaRosto!==undefined&&linha.buscaRosto!==null)atual.buscaRosto=linha.buscaRosto===true||linha.buscaRosto==="true";
     if(Array.isArray(linha.fotografos)){
       atual.fotografos=limparFotografos(linha.fotografos);
       atual.fotografosDetalhe=detalheFotografos(linha.fotografos);
@@ -2551,7 +2567,7 @@ function carregarLinksEventosBanco(forcar){
   // lista fica com os eventos locais ate entrar no painel.
   if(!sbToken()){renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel();return}
   var buscar=function(token){
-    return fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,tema:manifesto->>tema&order=codigo.asc",
+    return fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,buscaRosto:manifesto->buscaRosto,tema:manifesto->>tema&order=codigo.asc",
       {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token},cache:"no-store"});
   };
   carregarLinksPromise=sbTokenValido().then(buscar).then(function(r){
