@@ -463,7 +463,8 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
     <p id="expirado-texto">O prazo para ver e baixar as fotos deste evento terminou.</p>
     <p>Precisa das fotos? Fala com a <strong>Jobs Fotografia</strong> que a gente reabre o link para você.</p>
   </section>
-  <div class="rosto-linha"><button type="button" class="rosto-sutil" id="abrir-rosto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><circle cx="11" cy="9" r="2.4"/><path d="M6.8 16.2c.8-1.7 2.3-2.6 4.2-2.6s3.4.9 4.2 2.6"/></svg>Buscar minhas fotos</button></div>
+  <!-- Busca por rosto oculta ate estar 100% funcional e agil (Jobs reclamou da demora em 21/12/2026). -->
+  <div class="rosto-linha" hidden style="display:none"><button type="button" class="rosto-sutil" id="abrir-rosto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/><circle cx="11" cy="9" r="2.4"/><path d="M6.8 16.2c.8-1.7 2.3-2.6 4.2-2.6s3.4.9 4.2 2.6"/></svg>Buscar minhas fotos</button></div>
   <div class="barra" id="barra-filtros"><nav class="fotografos" id="fotografos" aria-label="Fotógrafos do evento" hidden></nav>
   <nav class="momentos" id="momentos" aria-label="Momentos do evento"></nav>
   <div class="ordenacao" aria-label="Ordenar fotos"><span>Ordenar</span><button id="ord-recentes" class="ativo" aria-pressed="true">Mais recentes</button><button id="ord-antigas" aria-pressed="false">Mais antigas</button><button id="ord-favoritos" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5S4 15.5 4 9.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7Z"/></svg> Favoritos</button><button id="ord-baixados" aria-pressed="false">✓ Baixados</button><button id="baixar-favoritos" hidden>Baixar favoritos</button></div>
