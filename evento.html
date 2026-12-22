@@ -676,7 +676,7 @@ var todas=[],momentos=[],filtro="Todos",ordenacao="recentes";
    ordenacao — inclusive "Todos" ja ativo — volta para a pagina 1
    e para o inicio da galeria. A recarga de 10s mantem a pagina
    aberta e a posicao de rolagem de quem esta navegando. */
-var POR_PAGINA=100;
+var POR_PAGINA=window.innerWidth<720?36:100;
 var paginaAtual=Math.max(1,parseInt(new URLSearchParams(location.search).get("pagina"),10)||1);
 /* Acao manual de filtro/ordenacao sempre recomeca da primeira
    pagina e do inicio da galeria. A selecao e preservada (desenhar
@@ -834,13 +834,13 @@ function cartao(f){
     tentativas++;
     if(tentativas<=3){
       setTimeout(function(){
-        img.src=f.previa+(f.previa.indexOf("?")>-1?"&":"?")+"tentativa="+tentativas+"-"+Date.now();
+        img.src=((window.innerWidth<720&&f.previa)?f.previa.replace('sz=w500','sz=w360'):f.previa)+((f.previa||'').indexOf("?")>-1?"&":"?")+"tentativa="+tentativas+"-"+Date.now();
       },1200*tentativas);
     }else{
       img.style.opacity="0";
     }
   });
-  img.src=f.previa;
+  img.src=(window.innerWidth<720&&f.previa)?f.previa.replace('sz=w500','sz=w360'):f.previa;
   var b=document.createElement("button");b.className="baixar";b.textContent="\u2193";
   b.setAttribute("aria-label","Baixar foto");
   b.addEventListener("click",function(ev){ev.stopPropagation();baixarFoto(f,b)});
