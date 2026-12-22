@@ -1867,9 +1867,19 @@ document.getElementById("lightbox-whatsapp").addEventListener("click",function()
 function baixarFoto(f,botao){
   registrarMetrica("download");
   var rotulo=botao?botao.innerHTML:"";if(botao)botao.textContent="Baixando…";
-  baixarComMarcaDagua(f.download,f.name,f.src,alFiltroAtual,!marcaDaguaAtiva)
+  prepararFotoComMarca(f.download,f.name,f.src,alFiltroAtual,!marcaDaguaAtiva)
+  .catch(function(){
+    /* Link assinado vencido (snapshot/cache antigo): busca dados
+       frescos do evento e tenta de novo com o link novo. */
+    carregar();
+    return new Promise(function(r){setTimeout(r,4500)}).then(function(){
+      var nova=todas.filter(function(x){return (x.chave&&x.chave===f.chave)||x.name===f.name})[0]||f;
+      return prepararFotoComMarca(nova.download,nova.name,nova.src,alFiltroAtual,!marcaDaguaAtiva);
+    });
+  })
+  .then(function(pronta){return entregarFotoPreparada(pronta.blob,pronta.nome,!marcaDaguaAtiva)})
   .then(function(){marcarBaixada(f);desenhar();if(botao)botao.textContent="Pronto ✓";setTimeout(function(){if(botao)botao.innerHTML=rotulo},2500)})
-  .catch(function(){if(botao)botao.innerHTML=rotulo});
+  .catch(function(){if(botao)botao.innerHTML=rotulo;mostrarToast("Não consegui preparar a foto agora. Confere a conexão e tenta de novo.")});
 }
 document.getElementById("baixar-favoritos").addEventListener("click",function(){
   var botao=this;
@@ -2230,6 +2240,7 @@ function mostrar(d){
   var c=document.getElementById("carregando");if(c){c.classList.add("saiu");setTimeout(function(){c.remove()},500)}
 }
 
+function linksValidos(d){try{var u=(d.fotos[0]||{}).download||"";var m=u.match(/exp=(\d+)/);return !m||(+m[1])*1000>Date.now()+60000}catch(e){return true}}
 function carregar(){
   /* Manifesto publico sanitizado: sem id/URL do Drive, so chave opaca
      e derivada com marca embutida no servidor (cacheada). TESTEROSTO
@@ -2240,10 +2251,10 @@ function carregar(){
   if(!todas.length){
     var arqReserva=codigoPublico==="MISSADOSCONCLUINTES2026"?"missa-concluintes-2026.json":("reserva/"+codigoPublico+".json");
     fetch(arqReserva,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})
-    .then(function(d){if(!todas.length&&(d.fotos||[]).length)mostrar(d)}).catch(function(){});
+    .then(function(d){if(!todas.length&&(d.fotos||[]).length&&linksValidos(d))mostrar(d)}).catch(function(){});
   }
   if(!todas.length){try{var cacheEv=JSON.parse(localStorage.getItem("manifesto-cache:"+CODIGO)||"null");
-    if(cacheEv&&(cacheEv.fotos||[]).length)mostrar(cacheEv)}catch(e){}}
+    if(cacheEv&&(cacheEv.fotos||[]).length&&linksValidos(cacheEv))mostrar(cacheEv)}catch(e){}}
   Promise.race([
     fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
       {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"}),
