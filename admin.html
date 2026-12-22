@@ -282,10 +282,43 @@ html[data-tema="escuro"] .res-downloads,html[data-tema="escuro"] .res-taxa{color
 html[data-tema="escuro"] .res-grafico{background:#1e1914;border-color:rgba(255,255,255,.12)}
 html[data-tema="escuro"] .res-thumbs img{background:#28211a}
 @media(prefers-reduced-motion:reduce){.res-pulse{animation:none}}
+
+#loading-painel{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#14110d;color:#f4eee6;transition:opacity .45s ease}
+#loading-painel .lp-marca{font-size:clamp(28px,6vw,44px);font-weight:800;letter-spacing:.14em}
+#loading-painel .lp-marca small{display:block;text-align:center;font-size:11px;letter-spacing:.42em;color:#c9a45c;margin-top:4px}
+#loading-painel .lp-anel{width:52px;height:52px;border-radius:50%;border:4px solid rgba(201,164,92,.25);border-top-color:#c9a45c;animation:lp-girar .9s linear infinite}
+#loading-painel p{margin:0;font-size:14px;color:#cbbfa9;letter-spacing:.06em}
+#loading-painel.sumindo{opacity:0;pointer-events:none}
+@keyframes lp-girar{to{transform:rotate(360deg)}}
 </style>
 <script>try{if(localStorage.getItem("jobs-sb-token")||sessionStorage.getItem("jobs-sb-token"))document.documentElement.classList.add("adm-conectado")}catch(e){}</script>
 </head>
 <body>
+<div id="loading-painel" role="status" aria-label="Carregando o painel">
+  <div class="lp-marca">JOBS<small>FOTOGRAFIA</small></div>
+  <div class="lp-anel" aria-hidden="true"></div>
+  <p>Carregando teus dados</p>
+</div>
+<script>
+(function(){
+  var el=document.getElementById("loading-painel");if(!el)return;
+  var inicio=Date.now();
+  function pronto(){
+    var painel=document.getElementById("painel");
+    var login=document.getElementById("form-login");
+    var logado=painel&&!painel.hidden;
+    var telaLogin=login&&login.offsetParent!==null&&!document.documentElement.classList.contains("adm-conectado");
+    if(logado||telaLogin||Date.now()-inicio>9000){
+      el.classList.add("sumindo");
+      setTimeout(function(){el.remove()},500);
+      return true;
+    }
+    return false;
+  }
+  var timer=setInterval(function(){if(pronto())clearInterval(timer)},180);
+})();
+</script>
+
 <header class="topo">
   <a class="marca" href="index.html"><span class="logo-jobs" aria-hidden="true"></span><span>JOBS<small>FOTOGRAFIA</small></span></a>
   <div class="topo-acoes"><button type="button" id="btn-tema" aria-pressed="false" aria-label="Alternar para tema escuro" title="Alternar entre tema claro e escuro">🌙</button></div>
