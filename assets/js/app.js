@@ -2601,9 +2601,14 @@ function carregarLinksEventosBanco(forcar){
     })
     .then(function(linhas){eventosBanco=linhas||[];carregarLinksUltima=Date.now();
       try{localStorage.setItem("jobs-eventos-banco-cache",JSON.stringify(eventosBanco))}catch(e){}
-      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()})
+      /* Editar aberto nao fecha ao sair e voltar pra pagina (copiar
+         link do Drive e retornar): com area de gestao aberta, nao
+         redesenha a lista por cima do formulario. */
+      if(!document.querySelector(".evento-gestao:not([hidden])"))renderLinksCriados();
+      renderDashboardPainel();aplicarFiltrosPainel()})
     .catch(function(){/* falha de leitura nao apaga links ja mostrados */
-      renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel()})
+      if(!document.querySelector(".evento-gestao:not([hidden])"))renderLinksCriados();
+      renderDashboardPainel();aplicarFiltrosPainel()})
     .then(function(){carregarLinksPromise=null;return eventosBanco});
   return carregarLinksPromise;
 }
