@@ -2276,7 +2276,7 @@ function carregarDiretoBanco(codigoPublico){
   })
   .catch(function(){vazio.hidden=false;vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes.";contador.textContent="";var c=document.getElementById("carregando");if(c)c.remove()});
 }
-if(CODIGO){carregar();setInterval(carregar,10000);abrirAlbumDoLink();atualizarComentariosLogin();carregarComentarios();setInterval(carregarComentarios,15000)}
+if(CODIGO){carregar();setInterval(function(){if(!document.hidden)carregar()},30000);abrirAlbumDoLink();atualizarComentariosLogin();carregarComentarios();setInterval(function(){if(!document.hidden)carregarComentarios()},60000)}
 else{vazio.hidden=false;vazio.textContent="Abre o link do evento ou digita o código que te passaram para ver as fotos.";contador.textContent="";var _c=document.getElementById("carregando");if(_c)_c.remove()}
 document.getElementById("copiar").addEventListener("click",function(){
   if(navigator.clipboard)navigator.clipboard.writeText(CODIGO);
