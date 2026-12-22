@@ -1039,7 +1039,14 @@ function desenhar(){
       grade=document.createElement("div");grade.className="grade";
       sec.appendChild(grade);capitulosEl.appendChild(sec);
     }
-    grade.appendChild(cartao(entrada.foto));
+    /* Reaproveita o cartao ja carregado: foto nova entra na frente
+       sem recarregar as miniaturas que ja estao na tela. */
+    var chaveCartao=entrada.foto.id||entrada.foto.chave||entrada.foto.name;
+    window.__cartoes=window.__cartoes||{};
+    var cartaoEl=window.__cartoes[chaveCartao];
+    if(!cartaoEl){cartaoEl=cartao(entrada.foto);window.__cartoes[chaveCartao]=cartaoEl}
+    cartaoEl.classList.toggle("selecionada",estaSelecionada(entrada.foto));
+    grade.appendChild(cartaoEl);
   });
   var rotuloFotografo=fotografoFiltro==="__outras__"?"outras fotos"
     :(fotografoFiltro?"fotos de "+fotografoFiltro:"");
