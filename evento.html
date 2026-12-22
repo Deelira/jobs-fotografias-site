@@ -2208,7 +2208,9 @@ function mostrar(d){
   fotografos=limparFotografosPagina(d.fotografos||[]);
   if(fotografoFiltro&&fotografoFiltro!=="__outras__"&&fotografos.indexOf(fotografoFiltro)<0)
     fotografoFiltro="";
-  desenhar();migrarChavesAntigas();
+  var assinaturaFotos=todas.length+":"+(todas[0]?(todas[0].id||todas[0].chave||""):"")+":"+(todas[todas.length-1]?(todas[todas.length-1].id||todas[todas.length-1].chave||""):"");
+  if(assinaturaFotos!==window.__assinaturaFotos){window.__assinaturaFotos=assinaturaFotos;desenhar()}
+  migrarChavesAntigas();
   mostrarInstrucoesPrimeiroAcesso(d.nome);
   var c=document.getElementById("carregando");if(c){c.classList.add("saiu");setTimeout(function(){c.remove()},500)}
 }
