@@ -2224,6 +2224,7 @@ function mostrar(d){
   var assinaturaFotos=todas.length+":"+(todas[0]?(todas[0].id||todas[0].chave||""):"")+":"+(todas[todas.length-1]?(todas[todas.length-1].id||todas[todas.length-1].chave||""):"");
   if(assinaturaFotos!==window.__assinaturaFotos){window.__assinaturaFotos=assinaturaFotos;desenhar()}
   migrarChavesAntigas();
+  try{if((d.fotos||[]).length)localStorage.setItem("manifesto-cache:"+CODIGO,JSON.stringify(d))}catch(e){}
   mostrarInstrucoesPrimeiroAcesso(d.nome);
   var c=document.getElementById("carregando");if(c){c.classList.add("saiu");setTimeout(function(){c.remove()},500)}
 }
@@ -2233,10 +2234,12 @@ function carregar(){
      e derivada com marca embutida no servidor (cacheada). TESTEROSTO
      usa o evento exemplo, sem id real hardcoded na pagina. */
   var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
+  if(!todas.length){try{var cacheEv=JSON.parse(localStorage.getItem("manifesto-cache:"+CODIGO)||"null");
+    if(cacheEv&&(cacheEv.fotos||[]).length)mostrar(cacheEv)}catch(e){}}
   Promise.race([
     fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
       {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"}),
-    new Promise(function(_,rej){setTimeout(function(){rej(new Error("tempo"))},12000)})
+    new Promise(function(_,rej){setTimeout(function(){rej(new Error("tempo"))},30000)})
   ])
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
   .then(function(d){
