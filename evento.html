@@ -2233,7 +2233,6 @@ function carregar(){
      e derivada com marca embutida no servidor (cacheada). TESTEROSTO
      usa o evento exemplo, sem id real hardcoded na pagina. */
   var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
-  if(codigoPublico==="MISSADOSCONCLUINTES2026"&&!todas.length){carregarDireto(codigoPublico);return}
   Promise.race([
     fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
       {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"}),
@@ -2250,13 +2249,6 @@ function carregar(){
   .catch(function(){carregarDireto(codigoPublico)});
 }
 function carregarDireto(codigoPublico){
-  if(codigoPublico==="MISSADOSCONCLUINTES2026"){
-    fetch("missa-concluintes-2026.json",{cache:"no-store"})
-    .then(function(r){return r.json()})
-    .then(function(d){registrarAcessoUmaVez();mostrar(d)})
-    .catch(function(){carregarDiretoBanco(codigoPublico)});
-    return;
-  }
   carregarDiretoBanco(codigoPublico);
 }
 function carregarDiretoBanco(codigoPublico){
