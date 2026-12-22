@@ -439,6 +439,12 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 .rosto-botoes{display:flex;gap:8px;flex:none}
 .rosto-botoes button{width:34px;height:34px;border-radius:50%;border:1px solid #e7ddcb;background:#fff;font-size:16px;line-height:1;cursor:pointer;color:#6f6a61;display:grid;place-items:center;padding:0}
 #rosto-modal.minimizado .rosto-topo h2{font-size:17px!important}
+
+.aviso-estabilizado{position:fixed;left:14px;right:14px;bottom:14px;z-index:80;background:#1c1a17;color:#f5efe3;border:1px solid rgba(216,183,106,.45);border-radius:18px;padding:16px 46px 16px 18px;box-shadow:0 18px 44px rgba(0,0,0,.35);font-size:14.5px;line-height:1.5;animation:sobeAviso .35s ease}
+.aviso-estabilizado strong{color:#d8b76a}
+.aviso-estabilizado button{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(245,239,227,.25);background:transparent;color:#f5efe3;font-size:14px;cursor:pointer}
+@keyframes sobeAviso{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:720px){.aviso-estabilizado{left:auto;right:22px;bottom:22px;max-width:380px}}
 </style>
 <script>
 /* Tema da pagina do evento: abre em dark para testar; o botaozinho
@@ -2640,6 +2646,21 @@ document.getElementById("rosto-escolher").addEventListener("click",function(){
     new QRCode(div,{text:link,width:200,height:200});
   }
 })();
+</script>
+
+<script>
+(function(){try{
+  if(sessionStorage.getItem("aviso-estabilizado"))return;
+  var d=document.createElement("div");
+  d.className="aviso-estabilizado";
+  d.innerHTML="<strong>Desculpe o transtorno.</strong> Nosso sistema está estabilizado agora. Boas fotos!"+
+    '<button type="button" aria-label="Fechar aviso">✕</button>';
+  d.querySelector("button").addEventListener("click",function(){
+    sessionStorage.setItem("aviso-estabilizado","1");d.remove();
+  });
+  document.body.appendChild(d);
+  setTimeout(function(){if(d.parentNode){sessionStorage.setItem("aviso-estabilizado","1");d.remove()}},12000);
+}catch(e){}})();
 </script>
 </body>
 </html>
