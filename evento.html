@@ -446,6 +446,19 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
    salva neste aparelho (vale para todos os eventos). */
 (function(){try{var t=localStorage.getItem("live-fotos-tema");document.documentElement.dataset.tema=(t==="claro"||t==="dark")?t:"dark";}catch(e){document.documentElement.dataset.tema="dark";}})();
 </script>
+<script>
+/* Anti-cache: aparelho com pagina antiga guardada recarrega uma vez
+   na versao nova (miniatura quebrada era cache velho no celular). */
+(function(){try{
+  var V="20261221-miniaturas2";
+  if(localStorage.getItem("evento-versao")!==V){
+    localStorage.setItem("evento-versao",V);
+    if(location.search.indexOf("v="+V)<0){
+      location.replace(location.pathname+location.search+(location.search?"&":"?")+"v="+V+location.hash);
+    }
+  }
+}catch(e){}})();
+</script>
 </head>
 <body>
 <button class="tema-flutuante" id="tema-alternar" type="button" aria-label="Alternar fundo claro e escuro" title="Fundo claro / escuro"><svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg><svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg></button>
