@@ -2234,9 +2234,12 @@ function carregar(){
      e derivada com marca embutida no servidor (cacheada). TESTEROSTO
      usa o evento exemplo, sem id real hardcoded na pagina. */
   var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
-  if(codigoPublico==="MISSADOSCONCLUINTES2026"&&!todas.length){
-    fetch("missa-concluintes-2026.json",{cache:"no-store"}).then(function(r){return r.json()})
-    .then(function(d){if(!todas.length)mostrar(d)}).catch(function(){});
+  /* Caminho reserva: copia estatica do evento. Se o banco demorar
+     ou cair, a pagina abre pela copia; o ao vivo assume quando voltar. */
+  if(!todas.length){
+    var arqReserva=codigoPublico==="MISSADOSCONCLUINTES2026"?"missa-concluintes-2026.json":("reserva/"+codigoPublico+".json");
+    fetch(arqReserva,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})
+    .then(function(d){if(!todas.length&&(d.fotos||[]).length)mostrar(d)}).catch(function(){});
   }
   if(!todas.length){try{var cacheEv=JSON.parse(localStorage.getItem("manifesto-cache:"+CODIGO)||"null");
     if(cacheEv&&(cacheEv.fotos||[]).length)mostrar(cacheEv)}catch(e){}}
