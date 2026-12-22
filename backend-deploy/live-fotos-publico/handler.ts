@@ -30,9 +30,9 @@ import {
   chaveDaFoto, configHash, tokenFoto, caminhoDerivada, codigoValido,
   chaveValida,
   // @ts-ignore
-} from "./core.js";
+} from "./core.js?v=6";
 // @ts-ignore
-import { MARCA_STRIP_BASE64 } from "./marca-strip.js";
+import { MARCA_STRIP_BASE64 } from "./marca-strip.js?v=6";
 import {
   ImageMagick, initializeImageMagick, MagickFormat, CompositeOperator,
   Point, Percentage, Gravity,
