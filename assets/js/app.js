@@ -2264,7 +2264,12 @@ function montarResultadosEvento(caixa,ev,area){
     lista.forEach(function(src){
       var img=existentes[src];
       if(!img){img=document.createElement("img");img.alt="";img.loading="lazy";
-        img.decoding="async";img.setAttribute("data-src",src);img.src=src}
+        img.decoding="async";img.setAttribute("data-src",src);
+        (function(im,fonte){var t=0;im.addEventListener("error",function(){
+          t++;if(t<=4){setTimeout(function(){
+            im.src=fonte+(fonte.indexOf("?")>-1?"&":"?")+"tentativa="+t+"-"+Date.now();
+          },1500*t)}else{im.style.opacity="0"}})})(img,src);
+        img.src=src}
       usados[src]=true;grade.appendChild(img);
     });
     Array.prototype.forEach.call(grade.querySelectorAll("img"),function(img){
