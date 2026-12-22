@@ -467,47 +467,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 </script>
 </head>
 <body>
-<!-- Loading de marca: Desenvolvido por Alisson Lira (some sozinho, nao trava a pagina) -->
-<style>
-#al-loading-marca{position:fixed;inset:0;z-index:99999;background:#faf8f4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:opacity .35s ease,visibility .35s ease}
-#al-loading-marca.al-saiu{opacity:0;visibility:hidden;pointer-events:none}
-#al-loading-marca .al-nome{color:#111;font-weight:800;font-size:clamp(26px,6vw,40px);letter-spacing:.08em;line-height:1.1}
-#al-loading-marca .al-sub{color:#71695d;font-size:11px;font-weight:600;letter-spacing:.38em;text-indent:.38em}
-#al-loading-marca .al-anel{width:44px;height:44px;margin-top:10px;border-radius:50%;border:3px solid rgba(255,106,38,.18);border-top-color:#ff6a26;animation:al-girar .8s linear infinite}
-#al-loading-marca .al-frase{color:#71695d;font-size:13px;letter-spacing:.04em}
-html[data-tema="dark"] #al-loading-marca{background:#100e0c}
-html[data-tema="dark"] #al-loading-marca .al-nome{color:#f2ead9}
-html[data-tema="dark"] #al-loading-marca .al-sub{color:#c9a45c}
-html[data-tema="dark"] #al-loading-marca .al-frase{color:#b3a88f}
-@keyframes al-girar{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#al-loading-marca .al-anel{animation:none}#al-loading-marca{transition:none}}
-</style>
-<div id="al-loading-marca" role="status" aria-label="Carregando">
-  <div class="al-nome">ALISSON LIRA</div>
-  <div class="al-sub">SISTEMAS E DESIGN</div>
-  <div class="al-anel" aria-hidden="true"></div>
-  <div class="al-frase">Desenvolvido por Alisson Lira</div>
-</div>
-<script>
-(function(){
-  var el=document.getElementById("al-loading-marca");
-  if(!el)return;
-  var saiu=false;
-  function sair(){
-    if(saiu)return;saiu=true;
-    el.classList.add("al-saiu");
-    setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},400);
-  }
-  /* Minimo ~1,6s visivel apos o load; failsafe inicia a saida em 1,85s
-     (removido ate ~2,2s) mesmo se a pagina demorar: nunca trava atras do loading. */
-  window.addEventListener("load",function(){
-    var decorrido=(window.performance&&performance.now)?performance.now():1600;
-    setTimeout(sair,Math.max(0,1600-decorrido));
-  });
-  var inicio=(window.performance&&performance.now)?performance.now():0;
-  setTimeout(sair,Math.max(0,1850-inicio));
-})();
-</script>
+<script src="https://alissonlira.com.br/loading.js" data-tema="auto" data-frase="Desenvolvido por Alisson Lira"></script>
 <button class="tema-flutuante" id="tema-alternar" type="button" aria-label="Alternar fundo claro e escuro" title="Fundo claro / escuro"><svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg><svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg></button>
 <div class="carregando" id="carregando">
   <img src="data:image/jpeg;base64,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" alt="Logo da Jobs Fotografia">

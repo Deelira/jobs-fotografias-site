@@ -23,43 +23,7 @@
 </script>
 </head>
 <body>
-<!-- Loading de marca: Desenvolvido por Alisson Lira (some sozinho, nao trava a pagina) -->
-<style>
-#al-loading-marca{position:fixed;inset:0;z-index:99999;background:#faf8f4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:opacity .35s ease,visibility .35s ease}
-#al-loading-marca.al-saiu{opacity:0;visibility:hidden;pointer-events:none}
-#al-loading-marca .al-nome{color:#111;font-weight:800;font-size:clamp(26px,6vw,40px);letter-spacing:.08em;line-height:1.1}
-#al-loading-marca .al-sub{color:#71695d;font-size:11px;font-weight:600;letter-spacing:.38em;text-indent:.38em}
-#al-loading-marca .al-anel{width:44px;height:44px;margin-top:10px;border-radius:50%;border:3px solid rgba(255,106,38,.18);border-top-color:#ff6a26;animation:al-girar .8s linear infinite}
-#al-loading-marca .al-frase{color:#71695d;font-size:13px;letter-spacing:.04em}
-@keyframes al-girar{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){#al-loading-marca .al-anel{animation:none}#al-loading-marca{transition:none}}
-</style>
-<div id="al-loading-marca" role="status" aria-label="Carregando">
-  <div class="al-nome">ALISSON LIRA</div>
-  <div class="al-sub">SISTEMAS E DESIGN</div>
-  <div class="al-anel" aria-hidden="true"></div>
-  <div class="al-frase">Desenvolvido por Alisson Lira</div>
-</div>
-<script>
-(function(){
-  var el=document.getElementById("al-loading-marca");
-  if(!el)return;
-  var saiu=false;
-  function sair(){
-    if(saiu)return;saiu=true;
-    el.classList.add("al-saiu");
-    setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},400);
-  }
-  /* Minimo ~1,6s visivel apos o load; failsafe inicia a saida em 1,85s
-     (removido ate ~2,2s) mesmo se a pagina demorar: nunca trava atras do loading. */
-  window.addEventListener("load",function(){
-    var decorrido=(window.performance&&performance.now)?performance.now():1600;
-    setTimeout(sair,Math.max(0,1600-decorrido));
-  });
-  var inicio=(window.performance&&performance.now)?performance.now():0;
-  setTimeout(sair,Math.max(0,1850-inicio));
-})();
-</script>
+<script src="https://alissonlira.com.br/loading.js" data-tema="claro" data-frase="Desenvolvido por Alisson Lira"></script>
 <header class="topo">
   <a class="marca" href="#inicio"><span class="logo-jobs" aria-hidden="true"></span><span>JOBS<small>FOTOGRAFIA</small></span></a>
   <nav>
