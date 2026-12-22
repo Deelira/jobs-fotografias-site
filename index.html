@@ -9,6 +9,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css?v=20261215c">
+<script>
+/* Anti-cache: aparelho com pagina antiga recarrega uma vez na versao nova. */
+(function(){try{
+  var V="20261221-noite";
+  if(localStorage.getItem("index-versao")!==V){
+    localStorage.setItem("index-versao",V);
+    if(location.search.indexOf("v="+V)<0){
+      location.replace(location.pathname+location.search+(location.search?"&":"?")+"v="+V+location.hash);
+    }
+  }
+}catch(e){}})();
+</script>
 </head>
 <body>
 <header class="topo">
