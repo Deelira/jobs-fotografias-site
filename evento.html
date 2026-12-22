@@ -2656,20 +2656,5 @@ document.getElementById("rosto-escolher").addEventListener("click",function(){
   }
 })();
 </script>
-
-<script>
-(function(){try{
-  if(sessionStorage.getItem("aviso-estabilizado"))return;
-  var d=document.createElement("div");
-  d.className="aviso-estabilizado";
-  d.innerHTML="<strong>Desculpe o transtorno.</strong> Nosso sistema está estabilizado agora. Boas fotos!"+
-    '<button type="button" aria-label="Fechar aviso">✕</button>';
-  d.querySelector("button").addEventListener("click",function(){
-    sessionStorage.setItem("aviso-estabilizado","1");d.remove();
-  });
-  document.body.appendChild(d);
-  setTimeout(function(){if(d.parentNode){sessionStorage.setItem("aviso-estabilizado","1");d.remove()}},12000);
-}catch(e){}})();
-</script>
 </body>
 </html>
