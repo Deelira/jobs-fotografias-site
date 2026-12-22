@@ -124,7 +124,7 @@ export function expiraEmMs(manifesto) {
 // cache do navegador/CDN acertar entre as recargas de 10s da pagina).
 // Se o link do evento vence antes, a assinatura vence junto.
 export function expAssinatura(manifesto, agora = Date.now()) {
-  const janela = 6 * 60 * 60 * 1000;
+  const janela = 7 * 24 * 60 * 60 * 1000; /* 7 dias: reserva nao vence no meio do evento */
   let exp = Math.ceil((agora + 1) / janela) * janela;
   const fim = expiraEmMs(manifesto);
   if (fim && fim < exp) exp = fim;
