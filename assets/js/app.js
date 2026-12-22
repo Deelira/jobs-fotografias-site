@@ -2253,7 +2253,7 @@ function montarResultadosEvento(caixa,ev,area){
   }
   function renderThumbs(fotos){
     var grade=q(".res-thumbs");if(!grade)return;
-    var lista=fotos.slice(-12).reverse().map(function(f){return f.previa||f.src||""}).filter(Boolean);
+    var lista=fotos.slice(-6).reverse().map(function(f){return f.previa||f.src||""}).filter(Boolean);
     var assinatura=lista.join("\n");
     if(assinatura===thumbsAssinatura)return;
     thumbsAssinatura=assinatura;
