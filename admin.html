@@ -267,12 +267,12 @@ footer{flex-shrink:0}
 .res-downloads,.res-taxa{color:#4c9a57}
 .res-grafico{display:block;width:100%;height:220px;background:#fff;
   border:1px solid #f0ece3;border-radius:14px}
-.res-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px}
-.res-thumbs img{display:block;width:100%;height:82px;object-fit:cover;border-radius:12px;background:#f4f1ea}
+.res-thumbs{display:flex;flex-wrap:nowrap;gap:8px;margin-top:12px;overflow:hidden}
+.res-thumbs img{display:block;flex:1 1 0;min-width:0;width:100%;height:82px;object-fit:cover;border-radius:12px;background:#f4f1ea}
 @media(max-width:1023px){.res-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:480px){.res-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .res-kpi{padding:12px 10px}.res-grafico{height:190px}
-  .res-thumbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .res-thumbs img{height:64px}}
 html[data-tema="escuro"] .res-badge{color:#ff9c9c;background:rgba(229,72,77,.12)}
 html[data-tema="escuro"] .res-kpi{background:#28211a;border-color:rgba(255,255,255,.1)}
 html[data-tema="escuro"] .res-kpi span{color:#cbbfa9}
