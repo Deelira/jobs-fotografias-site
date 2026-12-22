@@ -467,7 +467,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 </script>
 </head>
 <body>
-<!-- Loading de marca: Sistema desenvolvido por Alisson Lira (some sozinho, nao trava a pagina) -->
+<!-- Loading de marca: Desenvolvido por Alisson Lira (some sozinho, nao trava a pagina) -->
 <style>
 #al-loading-marca{position:fixed;inset:0;z-index:99999;background:#faf8f4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:opacity .35s ease,visibility .35s ease}
 #al-loading-marca.al-saiu{opacity:0;visibility:hidden;pointer-events:none}
@@ -486,7 +486,7 @@ html[data-tema="dark"] #al-loading-marca .al-frase{color:#b3a88f}
   <div class="al-nome">ALISSON LIRA</div>
   <div class="al-sub">SISTEMAS E DESIGN</div>
   <div class="al-anel" aria-hidden="true"></div>
-  <div class="al-frase">Sistema desenvolvido por Alisson Lira</div>
+  <div class="al-frase">Desenvolvido por Alisson Lira</div>
 </div>
 <script>
 (function(){
@@ -498,14 +498,14 @@ html[data-tema="dark"] #al-loading-marca .al-frase{color:#b3a88f}
     el.classList.add("al-saiu");
     setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},400);
   }
-  /* Minimo ~1,2s visivel apos o load; failsafe inicia a saida em 1,45s
-     (removido ate ~1,8s) mesmo se a pagina demorar: nunca trava atras do loading. */
+  /* Minimo ~1,6s visivel apos o load; failsafe inicia a saida em 1,85s
+     (removido ate ~2,2s) mesmo se a pagina demorar: nunca trava atras do loading. */
   window.addEventListener("load",function(){
-    var decorrido=(window.performance&&performance.now)?performance.now():1200;
-    setTimeout(sair,Math.max(0,1200-decorrido));
+    var decorrido=(window.performance&&performance.now)?performance.now():1600;
+    setTimeout(sair,Math.max(0,1600-decorrido));
   });
   var inicio=(window.performance&&performance.now)?performance.now():0;
-  setTimeout(sair,Math.max(0,1450-inicio));
+  setTimeout(sair,Math.max(0,1850-inicio));
 })();
 </script>
 <button class="tema-flutuante" id="tema-alternar" type="button" aria-label="Alternar fundo claro e escuro" title="Fundo claro / escuro"><svg class="icone-lua" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5Z"/></svg><svg class="icone-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg></button>
