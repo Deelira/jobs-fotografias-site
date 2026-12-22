@@ -2218,14 +2218,35 @@ function carregar(){
      e derivada com marca embutida no servidor (cacheada). TESTEROSTO
      usa o evento exemplo, sem id real hardcoded na pagina. */
   var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
-  fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
-    {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"})
+  Promise.race([
+    fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
+      {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"}),
+    new Promise(function(_,rej){setTimeout(function(){rej(new Error("tempo"))},12000)})
+  ])
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
   .then(function(d){
     if(d.expirado){aplicarTemaEvento(d.tema);aplicarBuscaRosto(false);mostrarExpirado(d.nome);return}
     registrarAcessoUmaVez();
     mostrar(d);
     if(!(d.fotos||[]).length){vazio.hidden=false;
+      vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes."}
+  })
+  .catch(function(){carregarDireto(codigoPublico)});
+}
+function carregarDireto(codigoPublico){
+  /* Emergencia: funcao publica lenta/timeout -> le o manifesto direto
+     do banco pra galeria nao ficar vazia com gente querendo baixar. */
+  fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigoPublico)+"&select=nome,momentos,manifesto",
+    {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(linhas){
+    var ev=linhas&&linhas[0];if(!ev)throw new Error("sem evento");
+    var m=ev.manifesto||{};
+    registrarAcessoUmaVez();
+    mostrar({nome:ev.nome,momentos:ev.momentos,fotos:m.fotos||[],
+      capaId:m.capaId||"",capaUrl:m.capaUrl||"",dataEvento:m.dataEvento||"",edicao:m.edicao||null,
+      fotografos:m.fotografos||[],marcaDagua:m.marcaDagua,tema:m.tema});
+    if(!(m.fotos||[]).length){vazio.hidden=false;
       vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes."}
   })
   .catch(function(){vazio.hidden=false;vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes.";contador.textContent="";var c=document.getElementById("carregando");if(c)c.remove()});
