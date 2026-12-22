@@ -336,6 +336,13 @@ async function bytesDaFoto(foto: any, variante: string, capaUploadUrl: string) {
 async function gerarDerivada(foto: any, variante: string, config: any, capaUploadUrl = "") {
   const inicio = Date.now();
   const fonte = await bytesDaFoto(foto, variante, capaUploadUrl);
+  /* Sem marca e sem filtro (decisao do Jobs no evento): entrega o
+     arquivo como veio, sem ImageMagick -- foto grande estourava a
+     memoria da funcao (546 WORKER_RESOURCE_LIMIT). */
+  if (variante === "download" && !config.marca &&
+      (!config.css || config.css === "none")) {
+    return { bytes: fonte, largura: 0, altura: 0, ms: Date.now() - inicio };
+  }
   await iniciarMagick();
   let largura = 0, altura = 0;
   const bytes = ImageMagick.read(fonte, (img: any) => {
