@@ -684,7 +684,7 @@ on("form-login","submit",function(e){
     try{localStorage.setItem("jobs-sb-token",dados.access_token);if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh",dados.refresh_token);sessionStorage.removeItem("jobs-sb-token")}catch(err){}
     $("login-erro").textContent="";
     document.documentElement.classList.add("adm-conectado");
-    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarLinksEventosBanco();if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
+    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarLinksEventosBanco();if(typeof atualizarTotaisLive==="function")atualizarTotaisLive(true);if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
   })
   .catch(function(){$("login-erro").textContent="E-mail ou senha incorretos. Confere e tenta de novo."});
 });
@@ -2710,6 +2710,8 @@ function atualizarComentariosLive(forcar){
     }));
   }).then(function(paginas){
     comentariosLiveCarregando=false;
+    if(paginas.length&&paginas.every(function(p){return p.comentarios===null}))
+      throw new Error("listar_comentarios_admin sem leitura");
     var comComentarios=paginas.filter(function(p){return p.comentarios&&p.comentarios.length});
     var todos=[];comComentarios.forEach(function(p){p.comentarios.forEach(function(c){todos.push({c:c,ev:p.ev})})});
     var clientes={};todos.forEach(function(x){clientes[x.c.telefone||x.c.nome||x.c.id]=1});
@@ -2765,13 +2767,16 @@ function atualizarComentariosLive(forcar){
       caixa.appendChild(det);
     });
     if(nota)nota.textContent="Separado por página do evento, atualiza sozinho. Moderação continua no painel do Jobs, dentro do evento.";
-  }).catch(function(){
-    comentariosLiveCarregando=false;
+  }).catch(function(err){
+    comentariosLiveCarregando=false;comentariosLiveUltima=0;
     if(nota)nota.textContent="Não consegui ler os comentários agora (precisa estar logado como admin).";
+    caixa.innerHTML="";
+    var erro=document.createElement("p");erro.className="nota";
+    erro.textContent="Não consegui ler os comentários agora. Confere se tu estás logado no painel e toca em Atualizar comentários.";
+    caixa.appendChild(erro);
   });
 }
 
-atualizarTotaisLive(true);
 setInterval(function(){if(!document.hidden)atualizarTotaisLive()},60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)atualizarTotaisLive()});
 function renderPainel(){
@@ -2977,18 +2982,30 @@ function sairPainel(){
   if($("login-senha"))$("login-senha").value="";
 }
 on("btn-sair","click",sairPainel);
-function sbHeaders(extra){
-  var h={"apikey":SB_KEY,"Authorization":"Bearer "+(sbToken()||SB_KEY),"Content-Type":"application/json"};
+function sbHeaders(extra,token){
+  var h={"apikey":SB_KEY,"Authorization":"Bearer "+(token||sbToken()||SB_KEY),"Content-Type":"application/json"};
   if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k]});
   return h;
 }
 function sbFetch(caminho,opcoes){
-  opcoes=opcoes||{};opcoes.headers=sbHeaders(opcoes.headers);
-  return fetch(SB_URL+caminho,opcoes).then(function(r){
+  opcoes=opcoes||{};
+  var tentar=function(token){
+    var o={};Object.keys(opcoes).forEach(function(k){o[k]=opcoes[k]});
+    o.headers=sbHeaders(opcoes.headers,token);
+    return fetch(SB_URL+caminho,o);
+  };
+  /* Token vencido nao pode travar leitura admin (comentarios) nem
+     moderacao: renova antes se estiver vencendo e repete 1x no 401. */
+  return sbTokenValido().then(tentar).then(function(r){
+    if(r.status===401&&sbToken())return sbRenovarToken().then(tentar);
+    return r;
+  }).then(function(r){
     if(!r.ok)return r.text().then(function(t){throw new Error(r.status+" "+t)});
     return r.status===204?null:r.json();
   });
 }
+on("atualizar-comentarios-live","click",function(){atualizarComentariosLive(true)});
+atualizarTotaisLive(true);
 /* Manifesto publico sanitizado (derivadas com marca embutida).
    Painel usa para mostrar previa sem URL limpa do Drive: casa a foto
    interna com a publica pela chave opaca gravada na sincronizacao. */
