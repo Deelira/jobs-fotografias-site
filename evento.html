@@ -79,10 +79,29 @@ h1 .num{font-family:Inter,system-ui,sans-serif;font-size:.86em;font-weight:500;l
 @media(max-width:719px){main{padding-left:14px;padding-right:14px}.foto .baixar{right:6px;bottom:6px;width:32px;height:32px;font-size:15px}}
 
 .foto{position:relative;container-type:inline-size;aspect-ratio:3/4;border-radius:9px;overflow:hidden;background:#f4f1ea;cursor:zoom-in}
-.foto img{width:100%;height:100%;object-fit:cover;display:block;}
+.foto img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .45s ease}
+.foto.pronta img{opacity:1}
+.foto.falha img{opacity:0}
+/* Placeholder premium enquanto a miniatura preenche: shimmer
+   discreto nos tons creme/dourado da Jobs, sem cobrir botoes. */
+.foto-placeholder{position:absolute;inset:0;z-index:0;display:grid;place-items:center;background:linear-gradient(115deg,#f4f1ea 30%,#efe4cd 46%,#f8f4ea 58%,#f4f1ea 72%);background-size:220% 100%;animation:foto-shimmer 1.6s ease-in-out infinite;transition:opacity .45s ease;pointer-events:none}
+.foto.pronta .foto-placeholder{opacity:0}
+.foto-placeholder span{max-width:82%;text-align:center;color:#9a8a6d;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;line-height:1.5;opacity:0;transition:opacity .3s ease}
+.foto.falha .foto-placeholder{animation:none;background:linear-gradient(160deg,#f7f2e7,#ece0c8)}
+.foto.falha .foto-placeholder span{opacity:1}
+@keyframes foto-shimmer{0%{background-position:110% 0}100%{background-position:-110% 0}}
+@media(prefers-reduced-motion:reduce){.foto-placeholder{animation:none}.foto img{transition:none}}
+html[data-tema="dark"] .foto-placeholder{background:linear-gradient(115deg,#1c1915 30%,#2a2318 46%,#211c15 58%,#1c1915 72%);background-size:220% 100%}
+html[data-tema="dark"] .foto.falha .foto-placeholder{background:linear-gradient(160deg,#211c15,#171410)}
+html[data-tema="dark"] .foto.falha .foto-placeholder span{color:#c9a45c}
+/* Troca de pagina/filtro: topo da grade abaixo da barra fixa.
+   A altura real da barra entra em --barra-filtros-altura (JS),
+   pois ela muda quando a fileira de fotografos aparece. */
+:root{--barra-filtros-altura:168px}
+#capitulos,.capitulo,.grade{scroll-margin-top:calc(var(--barra-filtros-altura) + 10px)}
 #capa-img{}
 #lightbox-img{}
-.foto .baixar{position:absolute;right:10px;bottom:10px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#1c1a17;font-size:17px;opacity:0;transition:opacity .2s}
+.foto .baixar{z-index:2;position:absolute;right:10px;bottom:10px;width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#1c1a17;font-size:17px;opacity:0;transition:opacity .2s}
 .foto:hover .baixar,.foto:focus-within .baixar{opacity:1}
 @media(hover:none){.foto .baixar{opacity:.92}}
 .vazio{text-align:center;color:#8a857a;padding:48px 20px}
@@ -119,8 +138,8 @@ h1 .num{font-family:Inter,system-ui,sans-serif;font-size:.86em;font-weight:500;l
 .pasta-anim p{color:#6f6a61;font-size:14px;font-weight:500}
 .pontos::after{content:"";animation:pontos 1.2s steps(4) infinite}
 @keyframes pontos{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-.foto .baixada{position:absolute;top:8px;left:8px;background:rgba(20,18,15,.82);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;pointer-events:none}
-.foto .favoritar{position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#b9b2a4;font-size:17px;line-height:1;cursor:pointer}.foto .favoritar.ativo{color:#d33a4e}
+.foto .baixada{z-index:2;position:absolute;top:8px;left:8px;background:rgba(20,18,15,.82);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:4px 9px;pointer-events:none}
+.foto .favoritar{z-index:2;position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#b9b2a4;font-size:17px;line-height:1;cursor:pointer}.foto .favoritar.ativo{color:#d33a4e}
 
 .link-expirado{max-width:560px;margin:48px auto 0;text-align:center;background:#fbf7ec;border:1px solid #e3d5b8;border-radius:20px;padding:40px 28px}
 .link-expirado[hidden]{display:none}
@@ -689,14 +708,36 @@ var paginaAtual=Math.max(1,parseInt(new URLSearchParams(location.search).get("pa
    pagina e do inicio da galeria. A selecao e preservada (desenhar
    so poda fotos que sumiram do evento). A atualizacao automatica
    chama desenhar() direto, sem passar por aqui. */
-function voltarParaPrimeiraPagina(){
-  paginaAtual=1;desenhar();
+function atualizarAlturaBarra(){
   var barra=document.getElementById("barra-filtros");
-  if(!barra)return;
+  if(barra&&barra.offsetHeight)
+    document.documentElement.style.setProperty(
+      "--barra-filtros-altura",barra.offsetHeight+"px");
+  return barra;
+}
+window.addEventListener("resize",atualizarAlturaBarra);
+/* Rola para o topo da grade descontando a barra fixa (sticky):
+   a primeira fileira nunca fica escondida atras dos filtros,
+   no computador e no celular. scrollIntoView na propria barra
+   fixa nao anda quando ela ja esta grudada no topo. */
+function rolarParaInicioGaleria(){
+  var barra=atualizarAlturaBarra();
+  var alvo=document.getElementById("capitulos");
   var reduzido=window.matchMedia&&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.scrollTo({top:Math.max(0,barra.offsetTop),
-    behavior:reduzido?"auto":"smooth"});
+  var comportamento=reduzido?"auto":"smooth";
+  if(alvo){
+    var topo=alvo.getBoundingClientRect().top+window.scrollY-
+      (barra?barra.offsetHeight:0)-10;
+    window.scrollTo({top:Math.max(0,topo),behavior:comportamento});
+  }else if(barra){
+    window.scrollTo({top:Math.max(0,barra.offsetTop),
+      behavior:comportamento});
+  }
+}
+function voltarParaPrimeiraPagina(){
+  paginaAtual=1;desenhar();
+  rolarParaInicioGaleria();
 }
 var fotografos=[],fotografoFiltro=""; /* "" = todos; "__outras__" = sem fotógrafo */
 /* AL Vision na pagina: o preset vale para TODAS as fotos do evento,
@@ -830,9 +871,18 @@ function desenharFotografos(){
   nav.scrollLeft=rolagem;
 }
 function cartao(f){
-  var div=document.createElement("div");div.className="foto";
+  var div=document.createElement("div");div.className="foto carregando-foto";
+  var placeholder=document.createElement("span");
+  placeholder.className="foto-placeholder";
+  placeholder.setAttribute("aria-hidden","true");
+  var placeholderTexto=document.createElement("span");
+  placeholderTexto.textContent="Prévia indisponível";
+  placeholder.appendChild(placeholderTexto);div.appendChild(placeholder);
   var img=document.createElement("img");img.loading="lazy";img.alt="";
   img.decoding="async";
+  img.addEventListener("load",function(){
+    div.classList.remove("carregando-foto","falha");div.classList.add("pronta");
+  });
   /* Miniatura que falha (rede/derivada ainda gerando) tenta de novo
      com cache-bust em vez de mostrar icone quebrado; fundo do cartao
      segura o lugar enquanto carrega. */
@@ -844,7 +894,8 @@ function cartao(f){
         img.src=((window.innerWidth<720&&f.previa)?f.previa.replace('sz=w500','sz=w360'):f.previa)+((f.previa||'').indexOf("?")>-1?"&":"?")+"tentativa="+tentativas+"-"+Date.now();
       },1200*tentativas);
     }else{
-      img.style.opacity="0";
+      div.classList.remove("carregando-foto","pronta");
+      div.classList.add("falha");
     }
   });
   img.src=(window.innerWidth<720&&f.previa)?f.previa.replace('sz=w500','sz=w360'):f.previa;
@@ -954,8 +1005,7 @@ function listaFiltrada(){
 function irParaPagina(n){
   if(n===paginaAtual)return;
   paginaAtual=n;desenhar();
-  var barra=document.getElementById("barra-filtros");
-  if(barra)barra.scrollIntoView({behavior:"smooth",block:"start"});
+  rolarParaInicioGaleria();
 }
 function desenharPaginacao(total,totalPaginas,inicio,fim){
   ["paginacao-fundo"].forEach(function(id){
@@ -2587,7 +2637,7 @@ function procurarNasFotos(referencia){
   btnParcialRosto.onclick=function(){
     minhasFotos=encontradas;filtro="Minhas fotos";paginaAtual=1;
     fecharRosto();desenhar();
-    document.getElementById("barra-filtros").scrollIntoView({behavior:"smooth"});
+    rolarParaInicioGaleria();
   };
   pintarStatus();
   /* Concorrencia limitada: 2 no celular, 3 em tela grande. Nao trava
@@ -2616,7 +2666,7 @@ function procurarNasFotos(referencia){
 document.getElementById("rosto-pronto-ver").addEventListener("click",function(){
   document.getElementById("rosto-pronto").classList.remove("visivel");
   filtro="Minhas fotos";paginaAtual=1;desenhar();
-  document.getElementById("barra-filtros").scrollIntoView({behavior:"smooth"});
+  rolarParaInicioGaleria();
 });
 document.getElementById("rosto-enviar").addEventListener("click",function(){
   document.getElementById("rosto-arquivo").click()});
