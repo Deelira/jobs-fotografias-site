@@ -66,7 +66,7 @@ document.querySelectorAll(".caixa.recolhivel").forEach(function(caixa){
    recarregar. O Resumo e a tela inicial do dashboard. No celular
    nada muda: atalhos em pilula, pagina corrida e recolhiveis. */
 var SECOES_PAINEL=["resumo","links-criados","form-galeria","form-evento",
-  "form-post","secao-posts","secao-galerias","secao-selecoes"];
+  "form-post","secao-posts","secao-galerias","secao-selecoes","resultados-gerais"];
 var mqDesktop=window.matchMedia?window.matchMedia("(min-width:1024px)"):null;
 var secaoAtual="resumo";
 function secaoDoHash(){
