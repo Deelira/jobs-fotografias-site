@@ -456,7 +456,7 @@ html[data-tema-evento] .selecao-dica{color:var(--ev-destaque)}
 /* Anti-cache: aparelho com pagina antiga guardada recarrega uma vez
    na versao nova (miniatura quebrada era cache velho no celular). */
 (function(){try{
-  var V="20261221-noite";
+  var V="20261222-galeria-leve";
   if(localStorage.getItem("evento-versao")!==V){
     localStorage.setItem("evento-versao",V);
     if(location.search.indexOf("v="+V)<0){
@@ -1059,7 +1059,7 @@ function desenhar(){
       (rotuloFotografo?" · "+rotuloFotografo:"");
   else
     contador.textContent=todas.length
-      ?(filtro==="Todos"?base.length+" fotos":total+" fotos · "+filtro)+
+      ?(filtro==="Todos"?(window.__totalServidor>base.length&&!fotografoFiltro?window.__totalServidor:base.length)+" fotos":total+" fotos · "+filtro)+
         (rotuloFotografo?" · "+rotuloFotografo:"")+
         " · download livre"
       :"Carregando as fotos…";
@@ -2224,7 +2224,13 @@ function mostrar(d){
   if(d.nome){tituloComNumeros(document.getElementById("evento-titulo"),d.nome);document.title=d.nome+" — fotos do evento · Jobs Fotografia"}
   document.getElementById("codigo-texto").textContent=CODIGO;
   mostrarCapa(d);ajustarTituloEvento();
-  momentos=d.momentos||[];todas=(d.fotos||[]).slice();
+  momentos=d.momentos||[];
+  if(d.totalFotos)window.__totalServidor=d.totalFotos;
+  if(d.__mesclar){
+    var conhecidasIds={};todas.forEach(function(f){conhecidasIds[f.id||f.chave]=1});
+    (d.fotos||[]).forEach(function(f){if(!conhecidasIds[f.id||f.chave])todas.push(f)});
+    todas.sort(function(a,b){var da=a.criadaEm||"",db=b.criadaEm||"";return da<db?-1:(da>db?1:0)});
+  }else todas=(d.fotos||[]).slice();
   try{var idsMinhas=JSON.parse(localStorage.getItem("minhas-fotos:"+CODIGO)||"[]");
     if(idsMinhas.length&&typeof minhasFotos!=="undefined")
       minhasFotos=todas.filter(function(f){return idsMinhas.indexOf(f.id||f.name)>-1});
@@ -2235,40 +2241,92 @@ function mostrar(d){
   var assinaturaFotos=todas.length+":"+(todas[0]?(todas[0].id||todas[0].chave||""):"")+":"+(todas[todas.length-1]?(todas[todas.length-1].id||todas[todas.length-1].chave||""):"");
   if(assinaturaFotos!==window.__assinaturaFotos){window.__assinaturaFotos=assinaturaFotos;desenhar()}
   migrarChavesAntigas();
-  try{if((d.fotos||[]).length)localStorage.setItem("manifesto-cache:"+CODIGO,JSON.stringify(d))}catch(e){}
+  try{if(todas.length){var copiaCache={};for(var k in d)copiaCache[k]=d[k];
+    copiaCache.fotos=todas.slice(-200);copiaCache.totalFotos=window.__totalServidor||todas.length;
+    delete copiaCache.__mesclar;
+    localStorage.setItem("manifesto-cache:"+CODIGO,JSON.stringify(copiaCache))}}catch(e){}
   mostrarInstrucoesPrimeiroAcesso(d.nome);
   var c=document.getElementById("carregando");if(c){c.classList.add("saiu");setTimeout(function(){c.remove()},500)}
 }
 
 function linksValidos(d){try{var u=(d.fotos[0]||{}).download||"";var m=u.match(/exp=(\d+)/);return !m||(+m[1])*1000>Date.now()+60000}catch(e){return true}}
-function carregar(){
-  /* Manifesto publico sanitizado: sem id/URL do Drive, so chave opaca
-     e derivada com marca embutida no servidor (cacheada). TESTEROSTO
-     usa o evento exemplo, sem id real hardcoded na pagina. */
-  var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
-  /* Caminho reserva: copia estatica do evento. Se o banco demorar
-     ou cair, a pagina abre pela copia; o ao vivo assume quando voltar. */
-  if(!todas.length){
-    var arqReserva=codigoPublico==="MISSADOSCONCLUINTES2026"?"missa-concluintes-2026.json":("reserva/"+codigoPublico+".json");
-    fetch(arqReserva,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})
-    .then(function(d){if(!todas.length&&(d.fotos||[]).length&&linksValidos(d))mostrar(d)}).catch(function(){});
-  }
-  if(!todas.length){try{var cacheEv=JSON.parse(localStorage.getItem("manifesto-cache:"+CODIGO)||"null");
-    if(cacheEv&&(cacheEv.fotos||[]).length&&linksValidos(cacheEv))mostrar(cacheEv)}catch(e){}}
-  Promise.race([
-    fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico),
+/* Galeria leve (22/12/2026): 1a tela pede so as fotos mais recentes
+   (ultimas=POR_PAGINA), o resto vem em fatias de 300 em segundo
+   plano e o polling de 30s pede so as novas (conhecidas=N). Antes
+   cada recarga baixava o manifesto inteiro (1.258 fotos = 1,3 MB).
+   Backend antigo sem totalFotos: resposta completa, caminho antigo. */
+var cargaCompleta=false,buscandoResto=false,restoDeslocamento=0,restoFim=0,primeiraCarga=true;
+function buscarEvento(codigoPublico,params){
+  return Promise.race([
+    fetch(LIVE_PUBLICO+"/evento?codigo="+encodeURIComponent(codigoPublico)+(params||""),
       {headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},cache:"no-store"}),
     new Promise(function(_,rej){setTimeout(function(){rej(new Error("tempo"))},30000)})
-  ])
-  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  ]).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+}
+function tratarExpiradoOuVazio(d){
+  if(d.expirado){aplicarTemaEvento(d.tema);aplicarBuscaRosto(false);mostrarExpirado(d.nome);return true}
+  return false;
+}
+function buscarResto(codigoPublico){
+  if(buscandoResto||cargaCompleta)return;
+  buscandoResto=true;
+  function passo(){
+    if(restoDeslocamento>=restoFim){buscandoResto=false;cargaCompleta=true;desenhar();return}
+    var lim=Math.min(300,restoFim-restoDeslocamento);
+    buscarEvento(codigoPublico,"&deslocamento="+restoDeslocamento+"&limite="+lim)
+    .then(function(d){
+      if(tratarExpiradoOuVazio(d)){buscandoResto=false;return}
+      d.__mesclar=true;mostrar(d);
+      restoDeslocamento+=lim;passo();
+    }).catch(function(){buscandoResto=false/* polling tenta de novo */});
+  }
+  passo();
+}
+function carregar(){
+  var codigoPublico=CODIGO==="TESTEROSTO"?"EXEMPLOCOMENTARIOS":CODIGO;
+  if(!cargaCompleta&&todas.length&&restoFim>restoDeslocamento){buscarResto(codigoPublico);return}
+  if(cargaCompleta){
+    /* Polling leve: so fotos novas desde a ultima contagem. */
+    buscarEvento(codigoPublico,"&conhecidas="+todas.length)
+    .then(function(d){
+      if(tratarExpiradoOuVazio(d))return;
+      if(d.totalFotos&&d.totalFotos<todas.length){
+        /* Foto apagada no Drive: recarrega do zero pra sumir daqui. */
+        cargaCompleta=false;todas=[];window.__assinaturaFotos="";primeiraCarga=true;carregar();return;
+      }
+      d.__mesclar=true;mostrar(d);
+    }).catch(function(){/* mantem o que esta na tela */});
+    return;
+  }
+  if(primeiraCarga){
+    primeiraCarga=false;
+    if(!todas.length){try{var cacheEv=JSON.parse(localStorage.getItem("manifesto-cache:"+CODIGO)||"null");
+      if(cacheEv&&(cacheEv.fotos||[]).length&&linksValidos(cacheEv))mostrar(cacheEv)}catch(e){}}
+    /* Reserva estatica so se o ao vivo demorar: nao baixa 1,3 MB a toa. */
+    setTimeout(function(){
+      if(todas.length)return;
+      var arqReserva=codigoPublico==="MISSADOSCONCLUINTES2026"?"missa-concluintes-2026.json":("reserva/"+codigoPublico+".json");
+      fetch(arqReserva,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})
+      .then(function(d){if(!todas.length&&(d.fotos||[]).length&&linksValidos(d))mostrar(d)}).catch(function(){});
+    },5000);
+  }
+  buscarEvento(codigoPublico,"&ultimas="+POR_PAGINA)
   .then(function(d){
-    if(d.expirado){aplicarTemaEvento(d.tema);aplicarBuscaRosto(false);mostrarExpirado(d.nome);return}
+    if(tratarExpiradoOuVazio(d))return;
     registrarAcessoUmaVez();
-    mostrar(d);
-    if(!(d.fotos||[]).length){vazio.hidden=false;
+    if(!d.totalFotos){ /* backend antigo: manifesto inteiro */
+      mostrar(d);cargaCompleta=true;
+    }else{
+      var jaTinha=todas.length>0;
+      d.__mesclar=jaTinha;mostrar(d);
+      restoDeslocamento=0;restoFim=Math.max(0,(d.deslocamento||0));
+      if(restoFim===0){cargaCompleta=true;desenhar()}
+      else buscarResto(codigoPublico);
+    }
+    if(!(d.fotos||[]).length&&!todas.length){vazio.hidden=false;
       vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes."}
   })
-  .catch(function(){carregarDireto(codigoPublico)});
+  .catch(function(){if(!todas.length)carregarDireto(codigoPublico)});
 }
 function carregarDireto(codigoPublico){
   carregarDiretoBanco(codigoPublico);
