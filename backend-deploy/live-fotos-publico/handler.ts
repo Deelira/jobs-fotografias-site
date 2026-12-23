@@ -168,7 +168,26 @@ async function manifestoPublico(req: Request, codigo: string) {
     }
     return urlFuncao(req, codigo, chaveFoto, variante, cfg, exp, tokens[variante]);
   };
-  const fotos = fotosInternas.map((f: any, i: number) => ({
+  /* Paginacao/delta (22/12/2026): sem parametros, manifesto inteiro
+     (retrocompativel). ultimas=N: so as N mais recentes (1a tela).
+     deslocamento+limite: fatia. conhecidas=N: so fotos alem de N
+     (polling leve). totalFotos sempre presente. */
+  const q = new URL(req.url).searchParams;
+  const totalFotos = fotosInternas.length;
+  const inteiro = (v: string | null) => {
+    const n = parseInt(v || "", 10);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  let inicio = 0, fim = totalFotos;
+  const conhecidas = inteiro(q.get("conhecidas"));
+  const ultimas = inteiro(q.get("ultimas"));
+  const deslocamento = inteiro(q.get("deslocamento"));
+  const limite = inteiro(q.get("limite"));
+  if (conhecidas !== null) inicio = Math.min(conhecidas, totalFotos);
+  else if (ultimas !== null && ultimas > 0) inicio = Math.max(0, totalFotos - ultimas);
+  else if (deslocamento !== null) inicio = Math.min(deslocamento, totalFotos);
+  if (limite !== null && limite > 0) fim = Math.min(totalFotos, inicio + limite);
+  const fotos = fotosInternas.slice(inicio, fim).map((f: any, j: number) => { const i = inicio + j; return ({
     id: f.chave,
     chave: f.chave,
     name: nomePublico(codigo, f, i),
@@ -180,7 +199,7 @@ async function manifestoPublico(req: Request, codigo: string) {
     camera: f.camera || "",
     fotografo: f.fotografo || "",
     momento: f.momento || "",
-  }));
+  }); });
   // Capa: foto da galeria escolhida ou upload fora da galeria. Upload
   // tambem passa pela derivada marcada; a URL limpa do Storage nao sai.
   let capaId = "", capaUrl = "";
@@ -198,8 +217,15 @@ async function manifestoPublico(req: Request, codigo: string) {
   const momentos = (Array.isArray(ev.momentos) ? ev.momentos : [])
     .map((x: any) => ({ nome: String(x?.nome || ""), ate: x?.ate || null }))
     .filter((x: any) => x.nome);
+  const etag = '"' + cfg + "-" + totalFotos + "-" + inicio + "-" + fim + "-" +
+    (fotosInternas[totalFotos - 1]?.chave || "") + '"';
+  if (req.headers.get("if-none-match") === etag) {
+    return new Response(null, { status: 304, headers: { ...CORS, ETag: etag,
+      "Cache-Control": "public, max-age=0, s-maxage=2, stale-while-revalidate=5" } });
+  }
   return json({
     nome: ev.nome || codigo, codigo, ativo: ev.ativo !== false, expirado: false, fotos, momentos,
+    totalFotos, deslocamento: inicio, temMais: fim < totalFotos,
     fotografos: fotografosPublicos(m.fotografos),
     capaId, capaUrl, dataEvento: m.dataEvento || "",
     marcaDagua: config.marca, buscaRosto: m.buscaRosto === true, tema: m.tema || null,
@@ -207,6 +233,7 @@ async function manifestoPublico(req: Request, codigo: string) {
     edicao: null,
   }, 200, {
     "Cache-Control": "public, max-age=0, s-maxage=2, stale-while-revalidate=5",
+    ETag: etag,
   });
 }
 
