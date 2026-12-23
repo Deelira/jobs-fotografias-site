@@ -293,6 +293,21 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
 #loading-painel p{margin:0;font-size:14px;color:#cbbfa9;letter-spacing:.06em}
 #loading-painel.sumindo{opacity:0;pointer-events:none}
 @keyframes lp-girar{to{transform:rotate(360deg)}}
+
+/* Comentarios dos clientes por pagina (22/12/2026): so leitura. */
+.comlive-resumo{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.comlive-chip{border:1px solid rgba(128,128,128,.35);border-radius:999px;padding:5px 12px;font-size:.85em}
+.comlive-destaque{border:1px solid #c9a227;border-radius:14px;padding:14px 16px;margin:10px 0;background:rgba(201,162,39,.08)}
+.comlive-destaque .comlive-selo{color:#c9a227;font-weight:700;font-size:.85em;letter-spacing:.04em}
+.comlive-pagina{border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:12px 16px;margin:10px 0}
+.comlive-pagina summary{cursor:pointer;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;align-items:baseline}
+.comlive-item{border-top:1px solid rgba(128,128,128,.25);padding:10px 0}
+.comlive-item p{margin:6px 0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.comlive-meta{opacity:.75;font-size:.85em}
+.comlive-status{border-radius:999px;padding:2px 9px;font-size:.78em;border:1px solid rgba(128,128,128,.4)}
+.comlive-status.aprovado{color:#2e9e5b;border-color:#2e9e5b}
+.comlive-status.pendente{color:#c98a1b;border-color:#c98a1b}
+.comlive-status.rejeitado{color:#c0392b;border-color:#c0392b}
 </style>
 <script>try{if(localStorage.getItem("jobs-sb-token")||sessionStorage.getItem("jobs-sb-token"))document.documentElement.classList.add("adm-conectado")}catch(e){}</script>
 <script>
@@ -395,6 +410,12 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
         <div class="res-kpi"><b id="t-clientes">—</b><span>clientes cadastrados</span></div>
         <div class="res-kpi"><b id="t-comentaram">—</b><span>clientes que comentaram</span></div>
       </div>
+    </section>
+    <section class="caixa" id="comentarios-live" aria-label="Comentários dos clientes" style="margin-top:16px">
+      <h2>Comentários dos clientes</h2>
+      <p class="nota" id="comentarios-live-nota">Separado por página do evento, atualiza sozinho.</p>
+      <button type="button" class="btn vazado" onclick="atualizarComentariosLive(true)">Atualizar comentários</button>
+      <div id="comentarios-live-lista"><p class="nota">Carregando comentários…</p></div>
     </section>
     <section class="caixa" id="links-criados" aria-label="Links criados" style="margin-top:16px">
       <h2>Links criados</h2>
@@ -526,7 +547,7 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
 <footer><span>Jobs Fotografia · Casamentos | Formaturas | Ensaios | Eventos · Cajazeiras - PB</span><span>Desenvolvido por <a class="credito-portfolio" href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></span></footer>
 <script defer src="assets/js/qrcode.min.js"></script>
 <script defer src="assets/js/exemplos.js"></script>
-<script defer src="assets/js/app.js?v=20261222totais-live"></script>
+<script defer src="assets/js/app.js?v=20261222comentarios-live"></script>
 <script defer src="assets/js/edicao-popup.js?v=20261217xmp"></script>
 <script defer src="assets/js/presets-xmp.js?v=20261217banco"></script>
 <script defer src="assets/js/novidades.js?v=20261220selecionar-partes"></script>
