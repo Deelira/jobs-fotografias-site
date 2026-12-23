@@ -2638,6 +2638,47 @@ document.addEventListener("visibilitychange",function(){
 });
 window.addEventListener("focus",carregarLinksEventosBanco);
 on("atualizar-links","click",function(){carregarLinksEventosBanco(true)});
+/* Numeros totais do Live Fotos (22/12/2026): soma de todos os
+   eventos no topo do painel. Fonte: RPC totais_live_fotos (so
+   contagens, sem nome/telefone). Se o SQL ainda nao rodou, soma
+   acessos/downloads de live_metricas e avisa o que falta. */
+var totaisLiveUltima=0;
+function fmtTotais(n){return n==null||isNaN(n)?"—":Number(n).toLocaleString("pt-BR")}
+function pintarTotaisLive(t){
+  if(!$("t-eventos"))return;
+  $("t-eventos").textContent=fmtTotais(t.eventos);
+  $("t-fotos").textContent=fmtTotais(t.fotos);
+  $("t-acessos").textContent=fmtTotais(t.acessos);
+  $("t-downloads").textContent=fmtTotais(t.downloads);
+  $("t-clientes").textContent=fmtTotais(t.clientes_cadastrados);
+  $("t-comentaram").textContent=fmtTotais(t.clientes_comentaram);
+}
+function atualizarTotaisLive(forcar){
+  if(!$("totais-live"))return;
+  if(!forcar&&Date.now()-totaisLiveUltima<60000)return;
+  totaisLiveUltima=Date.now();
+  sbFetch("/rest/v1/rpc/totais_live_fotos",{method:"POST",body:"{}"})
+  .then(function(t){
+    if(!t||typeof t!=="object")throw new Error("totais vazios");
+    pintarTotaisLive(t);
+    $("totais-live-nota").textContent="Soma de todos os eventos, atualiza sozinho.";
+  })
+  .catch(function(){
+    sbFetch("/rest/v1/live_metricas?select=codigo,acessos,downloads")
+    .then(function(rows){
+      var acessos=0,downloads=0,eventos=0;
+      (rows||[]).forEach(function(r){
+        if(["EXEMPLO2026","EXEMPLOCOMENTARIOS","PAGINATESTE","TESTEROSTO"].indexOf(r.codigo)>=0)return;
+        eventos++;acessos+=r.acessos||0;downloads+=r.downloads||0;
+      });
+      pintarTotaisLive({eventos:eventos,acessos:acessos,downloads:downloads});
+      $("totais-live-nota").textContent="Fotos, clientes cadastrados e comentários entram quando o SQL totais_live_fotos rodar no Supabase.";
+    }).catch(function(){});
+  });
+}
+atualizarTotaisLive(true);
+setInterval(function(){if(!document.hidden)atualizarTotaisLive()},60000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)atualizarTotaisLive()});
 function renderPainel(){
   var lg=$("lista-galerias");if(!lg)return;lg.innerHTML="";
   if(!galerias.length){
