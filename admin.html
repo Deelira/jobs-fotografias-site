@@ -259,6 +259,15 @@ footer{flex-shrink:0}
 .totais-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:1023px){.totais-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.totais-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Resultados gerais (23/12/2026): secao final do painel, integrada
+   ao layout — mesma caixa das outras secoes, blocos separados por
+   linha fina, nada de bloco solto no fim da pagina. */
+.resultados-gerais{margin-top:28px}
+.resultados-gerais>.kicker{margin:0 0 6px}
+.resultados-gerais>h2{margin:0 0 6px}
+.resultados-bloco{margin-top:22px;padding-top:22px;border-top:1px solid #f0ece3}
+.resultados-bloco h3{font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:.01em;margin:0 0 6px}
+html[data-tema="escuro"] .resultados-bloco{border-top-color:rgba(255,255,255,.1)}
 .res-kpi{background:#f7f5f0;border:1px solid #f0ece3;border-radius:14px;
   padding:14px 12px;min-width:0;overflow:hidden;container-type:inline-size}
 .res-kpi b{font-size:clamp(18px,34cqi,34px);font-weight:700;letter-spacing:-.02em;
@@ -377,6 +386,7 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
       <a href="#secao-posts" data-secao="secao-posts" class="so-desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4.9-9 4.9-9-4.9z"/><path d="m3 11.9 9 4.9 9-4.9"/><path d="m3 16.9 9 4.9 9-4.9"/></svg>Trabalhos publicados</a>
       <a href="#secao-selecoes" data-secao="secao-selecoes" class="so-desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg>Seleções recebidas</a>
       <a href="#listas" class="so-celular">Listas</a>
+      <a href="#resultados-gerais" data-secao="resultados-gerais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M13 17V7"/><path d="M18 17v-3"/></svg>Resultados gerais</a>
       <button type="button" class="btn vazado" id="btn-sair"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</button>
     </nav>
     <section class="caixa" id="resumo" aria-label="Resumo do painel">
@@ -398,24 +408,6 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
         </select>
       </div>
       <p class="nota">A busca filtra as listas do painel (galerias, trabalhos e seleções). O status de entrega vale para as galerias: em seleção, aguardando tua liberação do download ou já entregue.</p>
-    </section>
-    <section class="caixa" id="totais-live" aria-label="Números totais do Live Fotos" style="margin-top:16px">
-      <h2>Live Fotos — números totais</h2>
-      <p class="nota" id="totais-live-nota">Soma de todos os eventos, atualiza sozinho.</p>
-      <div class="res-kpis totais-kpis">
-        <div class="res-kpi"><b id="t-eventos">—</b><span>eventos</span></div>
-        <div class="res-kpi"><b id="t-fotos">—</b><span>fotos publicadas</span></div>
-        <div class="res-kpi res-acessos"><b id="t-acessos">—</b><span>acessos às páginas</span></div>
-        <div class="res-kpi res-downloads"><b id="t-downloads">—</b><span>downloads de fotos</span></div>
-        <div class="res-kpi"><b id="t-clientes">—</b><span>clientes cadastrados</span></div>
-        <div class="res-kpi"><b id="t-comentaram">—</b><span>clientes que comentaram</span></div>
-      </div>
-    </section>
-    <section class="caixa" id="comentarios-live" aria-label="Comentários dos clientes" style="margin-top:16px">
-      <h2>Comentários dos clientes</h2>
-      <p class="nota" id="comentarios-live-nota">Separado por página do evento, atualiza sozinho.</p>
-      <button type="button" class="btn vazado" id="atualizar-comentarios-live">Atualizar comentários</button>
-      <div id="comentarios-live-lista"><p class="nota">Carregando comentários…</p></div>
     </section>
     <section class="caixa" id="links-criados" aria-label="Links criados" style="margin-top:16px">
       <h2>Links criados</h2>
@@ -511,6 +503,29 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
     <section id="secao-posts" aria-label="Trabalhos recentes publicados"><h2 class="titulo-lista">Trabalhos recentes publicados</h2><div id="lista-posts" class="lista"></div></section>
     <section id="secao-galerias" aria-label="Preços das galerias de clientes"><h2 class="titulo-lista">Preços das galerias</h2><p class="nota">Aqui você ajusta, galeria por galeria, quantas fotos o pacote inclui, o valor da foto extra, o pacote “todas as fotos” e o desconto progressivo. As fotos que o cliente escolheu para finalizar ficam em <strong>Seleções recebidas</strong>.</p><div id="lista-galerias" class="lista"></div></section>
     <section id="secao-selecoes" aria-label="Seleções recebidas"><h2 class="titulo-lista">Seleções recebidas</h2><div id="lista-selecoes" class="lista"></div></section>
+    <section class="caixa resultados-gerais" id="resultados-gerais" aria-label="Resultados gerais do Live Fotos">
+      <p class="kicker">Live Fotos</p>
+      <h2>Resultados gerais</h2>
+      <p class="nota">O desempenho somado de todos os eventos: números totais e comentários dos clientes, atualizando sozinho.</p>
+      <div class="resultados-bloco" id="totais-live" aria-label="Números totais do Live Fotos">
+        <h3>Números totais</h3>
+        <p class="nota" id="totais-live-nota">Soma de todos os eventos, atualiza sozinho.</p>
+        <div class="res-kpis totais-kpis">
+          <div class="res-kpi"><b id="t-eventos">—</b><span>eventos</span></div>
+          <div class="res-kpi"><b id="t-fotos">—</b><span>fotos publicadas</span></div>
+          <div class="res-kpi res-acessos"><b id="t-acessos">—</b><span>acessos às páginas</span></div>
+          <div class="res-kpi res-downloads"><b id="t-downloads">—</b><span>downloads de fotos</span></div>
+          <div class="res-kpi"><b id="t-clientes">—</b><span>clientes cadastrados</span></div>
+          <div class="res-kpi"><b id="t-comentaram">—</b><span>clientes que comentaram</span></div>
+        </div>
+      </div>
+      <div class="resultados-bloco" id="comentarios-live" aria-label="Comentários dos clientes">
+        <h3>Comentários dos clientes</h3>
+        <p class="nota" id="comentarios-live-nota">Separado por página do evento, atualiza sozinho.</p>
+        <button type="button" class="btn vazado" id="atualizar-comentarios-live">Atualizar comentários</button>
+        <div id="comentarios-live-lista"><p class="nota">Carregando comentários…</p></div>
+      </div>
+    </section>
   </div>
 </section>
 </main>
