@@ -256,6 +256,9 @@ footer{flex-shrink:0}
 .res-status{margin:2px 0 0}
 .res-ponto-ok{color:#4c9a57}
 .res-kpis{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;margin:14px 0}
+.totais-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:1023px){.totais-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.totais-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .res-kpi{background:#f7f5f0;border:1px solid #f0ece3;border-radius:14px;
   padding:14px 12px;min-width:0;overflow:hidden;container-type:inline-size}
 .res-kpi b{font-size:clamp(18px,34cqi,34px);font-weight:700;letter-spacing:-.02em;
@@ -380,6 +383,18 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
         </select>
       </div>
       <p class="nota">A busca filtra as listas do painel (galerias, trabalhos e seleções). O status de entrega vale para as galerias: em seleção, aguardando tua liberação do download ou já entregue.</p>
+    </section>
+    <section class="caixa" id="totais-live" aria-label="Números totais do Live Fotos" style="margin-top:16px">
+      <h2>Live Fotos — números totais</h2>
+      <p class="nota" id="totais-live-nota">Soma de todos os eventos, atualiza sozinho.</p>
+      <div class="res-kpis totais-kpis">
+        <div class="res-kpi"><b id="t-eventos">—</b><span>eventos</span></div>
+        <div class="res-kpi"><b id="t-fotos">—</b><span>fotos publicadas</span></div>
+        <div class="res-kpi res-acessos"><b id="t-acessos">—</b><span>acessos às páginas</span></div>
+        <div class="res-kpi res-downloads"><b id="t-downloads">—</b><span>downloads de fotos</span></div>
+        <div class="res-kpi"><b id="t-clientes">—</b><span>clientes cadastrados</span></div>
+        <div class="res-kpi"><b id="t-comentaram">—</b><span>clientes que comentaram</span></div>
+      </div>
     </section>
     <section class="caixa" id="links-criados" aria-label="Links criados" style="margin-top:16px">
       <h2>Links criados</h2>
@@ -508,10 +523,10 @@ html[data-tema="escuro"] .res-thumbs img{background:#28211a}
     </form>
   </div>
 </div>
-<footer><span>Jobs Fotografia · Casamentos | Formaturas | Ensaios | Eventos · Cajazeiras - PB</span><span>Página criada por <a class="credito-portfolio" href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></span></footer>
+<footer><span>Jobs Fotografia · Casamentos | Formaturas | Ensaios | Eventos · Cajazeiras - PB</span><span>Desenvolvido por <a class="credito-portfolio" href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></span></footer>
 <script defer src="assets/js/qrcode.min.js"></script>
 <script defer src="assets/js/exemplos.js"></script>
-<script defer src="assets/js/app.js?v=20261221miniaturas-central"></script>
+<script defer src="assets/js/app.js?v=20261222totais-live"></script>
 <script defer src="assets/js/edicao-popup.js?v=20261217xmp"></script>
 <script defer src="assets/js/presets-xmp.js?v=20261217banco"></script>
 <script defer src="assets/js/novidades.js?v=20261220selecionar-partes"></script>
