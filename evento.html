@@ -1978,9 +1978,25 @@ function mostrarExpirado(nome){
   var c=document.getElementById("carregando");if(c)c.remove();
   if(presencaIniciada)sairPresenca();
 }
-var SB_URL="https://xlwtwfnfkpsuktjhlraf.supabase.co";
+/* Dual de contas (24/12/2026): eventos antigos na conta original;
+   evento de 26/12 em diante na conta nova SP (cota zerada). Padrao =
+   antiga; &conta=sp forca a nova; se o codigo nao existir na antiga
+   (404), troca pra SP e recarrega. Antigos nao mudam de caminho. */
+var CONTAS_LIVE={
+  antiga:{url:"https://xlwtwfnfkpsuktjhlraf.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhsd3R3Zm5ma3BzdWt0amhscmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNzYsImV4cCI6MjExMjc4MDM3Nn0.DLoYZyDZ_XPxQNxi18AHWFb4iXtd4M3XQC3ZCZlpp-Q"},
+  sp:{url:"https://ucmkcqxitdiisaiwsrgu.supabase.co",key:"sb_publishable_Bc3k7RO3BCC1m9jl17ts8w_UbgSyZPs"}
+};
+var CONTA_LIVE=(new URLSearchParams(location.search).get("conta")||"").toLowerCase()==="sp"?"sp":"antiga";
+var SB_URL=CONTAS_LIVE[CONTA_LIVE].url;
+var SB_KEY=CONTAS_LIVE[CONTA_LIVE].key;
 var LIVE_PUBLICO=SB_URL+"/functions/v1/live-fotos-publico";
-var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhsd3R3Zm5ma3BzdWt0amhscmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNzYsImV4cCI6MjExMjc4MDM3Nn0.DLoYZyDZ_XPxQNxi18AHWFb4iXtd4M3XQC3ZCZlpp-Q";
+function trocarParaContaSP(){
+  if(CONTA_LIVE==="sp")return false;
+  CONTA_LIVE="sp";SB_URL=CONTAS_LIVE.sp.url;SB_KEY=CONTAS_LIVE.sp.key;
+  LIVE_PUBLICO=SB_URL+"/functions/v1/live-fotos-publico";
+  if(typeof carregarComentarios==="function")try{carregarComentarios()}catch(e){}
+  return true;
+}
 // Metricas do evento (acessos/downloads) para o painel ao vivo.
 // Falha aqui nunca trava a pagina nem o download.
 function registrarMetrica(tipo){
@@ -2381,7 +2397,7 @@ function carregar(){
     if(!(d.fotos||[]).length&&!todas.length){vazio.hidden=false;
       vazio.textContent="Ainda não há fotos neste evento. Recarrega a página em instantes."}
   })
-  .catch(function(){if(!todas.length)carregarDireto(codigoPublico)});
+  .catch(function(e){if(!todas.length&&String(e&&e.message)==="404"&&trocarParaContaSP()){carregar();return}if(!todas.length)carregarDireto(codigoPublico)});
 }
 function carregarDireto(codigoPublico){
   carregarDiretoBanco(codigoPublico);
