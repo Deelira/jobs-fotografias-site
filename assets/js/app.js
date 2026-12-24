@@ -505,7 +505,7 @@ function iniciarTour(){
   if(!galeriaAtual||!$("galeria-cliente")||$("galeria-cliente").hidden)return;
   tourPasso=0;mostrarPassoTour();
 }
-function linkEvento(ev){return basePublica()+"evento.html?codigo="+encodeURIComponent((ev||eventoAtual).code)}
+function linkEvento(ev){var e=ev||eventoAtual;return basePublica()+"evento.html?codigo="+encodeURIComponent(e.code)+(e.conta==="sp"?"&conta=sp":"")}
 function linkGaleria(gal){return basePublica()+"?galeria="+encodeURIComponent(gal.code)}
 // Código discreto no canto, com copiar/compartilhar. O QR Code NÃO fica
 // exposto: só é gerado e mostrado quando a pessoa toca em "Gerar QR Code".
@@ -684,7 +684,8 @@ on("form-login","submit",function(e){
     try{localStorage.setItem("jobs-sb-token",dados.access_token);if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh",dados.refresh_token);sessionStorage.removeItem("jobs-sb-token")}catch(err){}
     $("login-erro").textContent="";
     document.documentElement.classList.add("adm-conectado");
-    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarLinksEventosBanco();if(typeof atualizarTotaisLive==="function")atualizarTotaisLive(true);if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
+    $("form-login").hidden=true;$("painel").hidden=false;renderPainel();carregarLinksEventosBanco();if(typeof atualizarTotaisLive==="function")atualizarTotaisLive(true);
+    garantirTokenSP().then(function(){carregarLinksEventosBanco(true);if(typeof atualizarTotaisLive==="function")atualizarTotaisLive(true)});if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
   })
   .catch(function(){$("login-erro").textContent="E-mail ou senha incorretos. Confere e tenta de novo."});
 });
@@ -1053,15 +1054,21 @@ function prepararCapaArquivo(arquivo){
     img.src=url;
   });
 }
-function subirCapaEvento(capa,codigo){
+function subirCapaEvento(capa,codigo,conta){
+  conta=conta||contaDoEvento(codigo);
   if(!sbToken())return Promise.reject(new Error("Entre no painel com seu e-mail e senha para enviar a foto de capa."));
   var nome="capas-evento/"+String(codigo||"EVENTO").toUpperCase()+"-"+Date.now()+".jpg";
-  return fetch(SB_URL+"/storage/v1/object/feed/"+nome,{method:"POST",
-    headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken(),"Content-Type":"image/jpeg"},
-    body:capa.blob}).then(function(r){
-      if(!r.ok)throw new Error("Não consegui enviar a foto de capa (erro "+r.status+"). Confere a internet/login e tenta de novo.");
-      return SB_URL+"/storage/v1/object/public/feed/"+nome;
-    });
+  var cfg=CONTAS_PAINEL[conta]||CONTAS_PAINEL.antiga;
+  var preparar=conta==="sp"?garantirTokenSP():sbTokenValido();
+  return preparar.then(function(token){
+    if(!token)throw new Error("Não consegui abrir a conta nova do banco. Sai e entra de novo no painel e tenta outra vez.");
+    return fetch(cfg.url+"/storage/v1/object/feed/"+nome,{method:"POST",
+      headers:{"apikey":cfg.key,"Authorization":"Bearer "+token,"Content-Type":"image/jpeg"},
+      body:capa.blob});
+  }).then(function(r){
+    if(!r.ok)throw new Error("Não consegui enviar a foto de capa (erro "+r.status+"). Confere a internet/login e tenta de novo.");
+    return cfg.url+"/storage/v1/object/public/feed/"+nome;
+  });
 }
 on("upload-capa-evento","change",function(){
   var arquivo=this.files&&this.files[0];if(!arquivo)return;
@@ -1110,7 +1117,7 @@ on("form-evento","submit",function(e){
     ($("drive-evento")?$("drive-evento").value.trim():"");
   var ocupados=eventos.map(function(ev){return String(ev.code||"").toUpperCase()});
   function criar(codigo,capaUrl){
-    eventoAtual={id:Date.now()+"",name:nome,date:$("data-evento").value,code:codigo,driveLink:driveLink,pastaDrive:pastaDrive,photos:[],capaUrl:capaUrl||"",edicao:edicaoEscolhida,fotografos:fotografosEvento,validade:validadeEvento,marcaDagua:true,tema:temaEvento,buscaRosto:buscaRostoEvento};
+    eventoAtual={id:Date.now()+"",name:nome,date:$("data-evento").value,code:codigo,conta:"sp",driveLink:driveLink,pastaDrive:pastaDrive,photos:[],capaUrl:capaUrl||"",edicao:edicaoEscolhida,fotografos:fotografosEvento,validade:validadeEvento,marcaDagua:true,tema:temaEvento,buscaRosto:buscaRostoEvento};
     eventos.unshift(eventoAtual);salvar("jobs-eventos",eventos);form.reset();capaNovoEvento=null;
     if($("capa-evento-preview"))$("capa-evento-preview").hidden=true;
     if($("capa-evento-remover"))$("capa-evento-remover").hidden=true;
@@ -1127,22 +1134,19 @@ on("form-evento","submit",function(e){
   // no primeiro acesso/download de qualquer forma.
   function inicializarContador(codigo,tentativa){
     if(typeof sbFetch!=="function"||!codigo)return;
-    sbFetch("/rest/v1/rpc/inicializar_metrica_live",{method:"POST",
+    sbFetchConta("sp","/rest/v1/rpc/inicializar_metrica_live",{method:"POST",
       body:JSON.stringify({p_codigo:codigo})})
     .catch(function(){
       if(!tentativa)setTimeout(function(){inicializarContador(codigo,1)},1500);
     });
   }
   function conectar(ev){
-    if((!pastaDrive&&!ev.capaUrl)||typeof sbFetch!=="function"){
-      inicializarContador(ev.code);
-      if($("live-feedback"))$("live-feedback").textContent=pastaDrive?"":"Evento criado, contador de acessos e downloads ligado. Sem link do Drive, as fotos entram quando você conectar a pasta."+(edicaoEscolhida.ativo?" "+resumoEdicao(edicaoEscolhida):"");
-      return;
-    }
-    sbFetch("/rest/v1/eventos_live",{method:"POST",headers:{Prefer:"return=minimal"},
+    /* Evento novo nasce SEMPRE na conta nova (SP), com ou sem pasta:
+       a sincronizacao de la ignora evento sem pasta ate conectarem. */
+    sbFetchConta("sp","/rest/v1/eventos_live",{method:"POST",headers:{Prefer:"return=minimal"},
       body:JSON.stringify({codigo:ev.code,nome:nome,pasta_drive:pastaDrive,ativo:true,manifesto:{fotos:[],dataEvento:ev.date||"",capaId:"",capaUrl:ev.capaUrl||"",edicao:ev.edicao||edicaoEscolhida,fotografos:ev.fotografos||fotografosEvento,validade:ev.validade||validadeEvento,tema:ev.tema||temaEvento,buscaRosto:ev.buscaRosto===true}})})
 .then(function(){inicializarContador(ev.code);if($("live-feedback"))$("live-feedback").textContent=(ev.capaUrl?"Foto de capa enviada — ela fica só como capa, fora da galeria e do feed. ":"")+(pastaDrive?"Evento criado e pasta do Drive conectada: o site já está rastreando as fotos sozinho, com contador de acessos e downloads ligado. ":"Evento criado com a capa no topo da página; sem link do Drive, as fotos entram quando você conectar a pasta. ")+textoValidade(validadeEvento)+"."+(fotografosEvento.length>1?" Filtro por fotógrafo: "+fotografosEvento.map(function(f){return f.nome}).join(", ")+"." :"")+(edicaoEscolhida.ativo?" "+resumoEdicao(edicaoEscolhida):" Filtros desligados.");carregarLinksEventosBanco()})
-    .catch(function(){if($("live-feedback"))$("live-feedback").textContent="Evento criado. A pasta do Drive ficou salva aqui; a conexão automática confirma no próximo acesso ao painel."});
+    .catch(function(err){if($("live-feedback"))$("live-feedback").textContent="Evento criado neste aparelho, mas o banco novo recusou agora ("+String(err&&err.message||err).slice(0,120)+"). Confere login/internet, exclui este evento da lista e cria de novo para ele nascer no banco."});
   }
   // Confere os códigos já usados no banco para nunca sobrescrever outro evento.
   // Com capa escolhida, ela sobe ANTES de criar: se o envio falhar, nada
@@ -1151,20 +1155,21 @@ on("form-evento","submit",function(e){
     var codigo=codigoLivre(nome,ocupados);
     if(!capaNovoEvento){conectar(criar(codigo,""));return}
     if($("live-feedback"))$("live-feedback").textContent="Enviando a foto de capa…";
-    subirCapaEvento(capaNovoEvento,codigo)
+    subirCapaEvento(capaNovoEvento,codigo,"sp")
     .then(function(capaUrl){conectar(criar(codigo,capaUrl))})
     .catch(function(err){if($("live-feedback"))$("live-feedback").textContent=err.message+" O evento ainda não foi criado."});
   }
-  if(typeof sbFetch==="function"){
-    sbFetch("/rest/v1/eventos_live?select=codigo")
-    .then(function(linhas){
+  /* Codigo nao pode repetir em NENHUMA das duas contas: o link do
+     convidado resolve pelo codigo. */
+  Promise.all([
+    sbFetch("/rest/v1/eventos_live?select=codigo").catch(function(){return[]}),
+    sbFetchConta("sp","/rest/v1/eventos_live?select=codigo").catch(function(){return[]})
+  ]).then(function(res){
+    res.forEach(function(linhas){
       (linhas||[]).forEach(function(l){ocupados.push(String(l.codigo||"").toUpperCase())});
-      criarComCapa();
-    })
-    .catch(function(){criarComCapa()});
-  }else{
+    });
     criarComCapa();
-  }
+  }).catch(function(){criarComCapa()});
 });
 /* ---- Da galeria do cliente direto para o feed ----
    Só o fotógrafo autenticado, no painel: marca fotos da galeria (ou toca
@@ -1526,14 +1531,14 @@ function atualizarLocalEvento(codigo,mudancas){
 function gravarManifestoEvento(codigo,alterar){
   // Lê o manifesto mais recente, altera só o pedido e grava de volta,
   // para não apagar as fotos que a sincronização acabou de publicar.
-  return sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigo)+"&select=manifesto")
+  return sbFetchEvento(codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigo)+"&select=manifesto")
   .then(function(linhas){
     if(!linhas||!linhas.length)throw new Error("evento não encontrado no banco");
     var manifesto=linhas[0].manifesto||{fotos:[]};
     alterar(manifesto);
     /* return=minimal: com centenas de fotos o manifesto tem centenas
        de KB; devolver a linha inteira so fazia o "Salvando..." demorar. */
-    return sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigo),
+    return sbFetchEvento(codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(codigo),
       {method:"PATCH",headers:{Prefer:"return=minimal"},
        body:JSON.stringify({manifesto:manifesto})});
   });
@@ -1543,7 +1548,7 @@ function gravarEdicaoEvento(codigo,cfg){
      baixar/subir o manifesto inteiro (centenas de fotos) e sem risco
      de a sincronizacao ao vivo sobrescrever a escolha. Se a RPC ainda
      nao foi criada no Supabase, cai no caminho antigo. */
-  return sbFetch("/rest/v1/rpc/definir_edicao_evento",{method:"POST",
+  return sbFetchEvento(codigo,"/rest/v1/rpc/definir_edicao_evento",{method:"POST",
     body:JSON.stringify({p_codigo:codigo,p_edicao:cfg})})
   .then(function(ok){
     if(ok===false)throw new Error("evento não encontrado no banco");
@@ -1859,9 +1864,7 @@ function acoesEventoCriado(ev){
       trocarF.addEventListener("click",abrirFiltrosEdicao);
       pintarFiltrosEdicao();
       if(ev.noBanco){
-        fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-          {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
-        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+        sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",{cache:"no-store"})
         .then(function(linhas){
           var m=(linhas&&linhas[0]&&linhas[0].manifesto)||{};
           if(!capaPendente){capaAtualUrl=m.capaUrl||"";pintarCapaEd()}
@@ -1925,7 +1928,7 @@ function acoesEventoCriado(ev){
         /* Capa: undefined = nao mexe; "" = remover; URL = nova capa. */
         function resolverCapa(){
           if(capaPendente==="remover")return Promise.resolve("");
-          if(capaPendente)return subirCapaEvento(capaPendente,ev.codigo);
+          if(capaPendente)return subirCapaEvento(capaPendente,ev.codigo,ev.conta);
           return Promise.resolve(undefined);
         }
         if(!ev.noBanco){
@@ -1945,7 +1948,7 @@ function acoesEventoCriado(ev){
         var capaUrlEditada;
         resolverCapa().then(function(capaUrl){
           capaUrlEditada=capaUrl;feedback.textContent="Salvando…";
-          return sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo),
+          return sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo),
           {method:"PATCH",headers:{Prefer:"return=representation"},
            body:JSON.stringify({nome:nome,pasta_drive:pasta})})
         .then(function(linhas){
@@ -2031,7 +2034,7 @@ function acoesEventoCriado(ev){
         prepararCapaArquivo(arquivo).then(function(capa){
           prevEnviada.src=capa.preview;prevEnviada.hidden=false;
           infoEnviada.textContent="Enviando a foto de capa…";
-          return subirCapaEvento(capa,ev.codigo);
+          return subirCapaEvento(capa,ev.codigo,ev.conta);
         }).then(function(url){return salvarCapaEnviada(url)})
         .catch(function(err){
           pintarCapaEnviada();
@@ -2094,10 +2097,8 @@ function acoesEventoCriado(ev){
       }
       // Manifesto interno so com login; previa vem da derivada marcada.
       Promise.all([
-        fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-          {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
-        .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
-        manifestoPublico(ev.codigo).catch(function(){return null})
+        sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",{cache:"no-store"}),
+        manifestoPublico(ev.codigo,ev.conta).catch(function(){return null})
       ])
       .then(function(res){
         var linhas=res[0],m=(linhas&&linhas[0]&&linhas[0].manifesto)||{};
@@ -2122,7 +2123,7 @@ function acoesEventoCriado(ev){
       }
       if(!ev.noBanco){limparLocal();alert("Evento excluído deste aparelho ✓");return}
       if(!exigirLoginAdmin())return;
-      sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo),
+      sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo),
         {method:"DELETE",headers:{Prefer:"return=representation"}})
       .then(function(linhas){
         if(!linhas||!linhas.length)throw new Error("403 sem permissão de escrita");
@@ -2199,7 +2200,7 @@ function montarComentariosEvento(caixa,ev){
         b.addEventListener("click",function(){
           if(confirmar&&!confirm(confirmar))return;
           b.disabled=true;feedback("Salvando…");
-          sbFetch("/rest/v1/rpc/moderar_comentario_live",{method:"POST",
+          sbFetchConta(ev.conta||contaDoEvento(ev.codigo),"/rest/v1/rpc/moderar_comentario_live",{method:"POST",
             body:JSON.stringify({p_id:c.id,p_status:status})})
           .then(function(){return carregar()})
           .catch(function(err){b.disabled=false;
@@ -2217,7 +2218,7 @@ function montarComentariosEvento(caixa,ev){
     });
   }
   function carregar(){
-    return sbFetch("/rest/v1/rpc/listar_comentarios_admin",{method:"POST",
+    return sbFetchConta(ev.conta||contaDoEvento(ev.codigo),"/rest/v1/rpc/listar_comentarios_admin",{method:"POST",
       body:JSON.stringify({p_codigo:ev.codigo})})
     .then(function(r){todos=Array.isArray(r)?r:[];desenhar()})
     .catch(function(err){
@@ -2265,9 +2266,10 @@ function montarResultadosEvento(caixa,ev,area){
   var parado=false,timer=null;
   function q(sel){return caixa.querySelector(sel)}
   function lerAnon(caminho,opcoes){
+    var cfgRes=CONTAS_PAINEL[ev.conta==="sp"?"sp":contaDoEvento(ev.codigo)]||CONTAS_PAINEL.antiga;
     opcoes=opcoes||{};opcoes.cache="no-store";
-    opcoes.headers={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"};
-    return fetch(SB_URL+caminho,opcoes).then(function(r){
+    opcoes.headers={"apikey":cfgRes.key,"Authorization":"Bearer "+cfgRes.key,"Content-Type":"application/json"};
+    return fetch(cfgRes.url+caminho,opcoes).then(function(r){
       if(!r.ok)throw new Error(r.status);return r.json()});
   }
   function renderThumbs(fotos){
@@ -2440,7 +2442,7 @@ function eventosParaLinks(){
   var porCodigo={};
   eventos.forEach(function(ev){
     porCodigo[String(ev.code||"").toUpperCase()]={
-      nome:ev.name||ev.code,codigo:ev.code,ativo:null,
+      nome:ev.name||ev.code,codigo:ev.code,ativo:null,conta:ev.conta==="sp"?"sp":"antiga",
       data:ev.date||"",fotos:(ev.photos||[]).length,noBanco:false,
       pastaDrive:ev.pastaDrive||"",driveLink:ev.driveLink||"",capaId:ev.capaId||"",capaUrl:ev.capaUrl||"",edicao:ev.edicao||null,
       fotografos:limparFotografos(ev.fotografos||[]),
@@ -2465,6 +2467,7 @@ function eventosParaLinks(){
       atual.fotografos=limparFotografos(linha.fotografos);
       atual.fotografosDetalhe=detalheFotografos(linha.fotografos);
     }
+    atual.conta=linha.conta==="sp"?"sp":"antiga";
     atual.noBanco=true;
     porCodigo[chave]=atual;
   });
@@ -2566,7 +2569,7 @@ function renderLinksCriados(){
         chipClasse:validadeExpirada(ev.validade)?"chip-expirado":
           (ev.ativo?"chip-ativo":"chip-encerrado"),
         detalhe:detalhes.join(" · "),
-        link:linkEvento({code:ev.codigo}),
+        link:linkEvento({code:ev.codigo,conta:ev.conta}),
         acoesExtras:acoesEventoCriado(ev)}));
     });
     var status=$("links-eventos-status");
@@ -2602,23 +2605,34 @@ function carregarLinksEventosBanco(forcar){
   // login do painel: anon nao le mais eventos_live. Sem token, a
   // lista fica com os eventos locais ate entrar no painel.
   if(!sbToken()){renderLinksCriados();renderDashboardPainel();aplicarFiltrosPainel();return}
-  var buscar=function(token){
-    return fetch(SB_URL+"/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,buscaRosto:manifesto->buscaRosto,tema:manifesto->>tema&order=codigo.asc",
-      {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token},cache:"no-store"});
-  };
-  carregarLinksPromise=sbTokenValido().then(buscar).then(function(r){
-      if(r.status===401)return sbRenovarToken().then(buscar);
-      return r;
-    })
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  var selecao="/rest/v1/eventos_live?select=codigo,nome,ativo,pasta_drive,dataEvento:manifesto->>dataEvento,capaId:manifesto->>capaId,capaUrl:manifesto->>capaUrl,fotografos:manifesto->fotografos,validade:manifesto->validade,marcaDagua:manifesto->>marcaDagua,buscaRosto:manifesto->buscaRosto,tema:manifesto->>tema&order=codigo.asc";
+  function buscarConta(conta){
+    return sbFetchConta(conta,selecao,{cache:"no-store"})
     .then(function(linhas){
-      // RLS atual pode devolver [] para authenticated sem policy de
-      // select, enquanto anon ainda le. Nao esconder eventos criados:
-      // confirma pela leitura anon ate fechar anon com policy certa.
-      if(linhas&&linhas.length)return linhas;
-      return buscar(SB_KEY).then(function(r){return r.ok?r.json():linhas});
+      linhas=(linhas||[]).map(function(l){l.conta=conta;return l});
+      if(linhas.length||conta==="sp")return linhas;
+      // RLS antiga pode devolver [] para authenticated sem policy de
+      // select, enquanto anon ainda le. Nao esconder eventos criados.
+      return fetch(SB_URL+selecao,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
+        .then(function(r){return r.ok?r.json():linhas})
+        .then(function(l2){return (l2||[]).map(function(l){l.conta="antiga";return l})})
+        .catch(function(){return linhas});
     })
-    .then(function(linhas){eventosBanco=linhas||[];carregarLinksUltima=Date.now();
+    .catch(function(){return null}); // conta fora nao apaga a outra
+  }
+  carregarLinksPromise=Promise.all([buscarConta("antiga"),buscarConta("sp")])
+    .then(function(res){
+      if(res[0]===null&&res[1]===null)throw new Error("bancos fora");
+      var vistos={},linhas=[];
+      // Antiga primeiro: codigo repetido (nao deveria) fica com ela.
+      res.forEach(function(lista){
+        (lista||[]).forEach(function(l){
+          var chave=String(l.codigo||"").toUpperCase();
+          if(!chave||vistos[chave])return;
+          vistos[chave]=1;linhas.push(l);
+        });
+      });
+      eventosBanco=linhas;carregarLinksUltima=Date.now();
       try{localStorage.setItem("jobs-eventos-banco-cache",JSON.stringify(eventosBanco))}catch(e){}
       /* Editar aberto nao fecha ao sair e voltar pra pagina (copiar
          link do Drive e retornar): com area de gestao aberta, nao
@@ -2658,23 +2672,32 @@ function atualizarTotaisLive(forcar){
   if(!forcar&&Date.now()-totaisLiveUltima<60000)return;
   totaisLiveUltima=Date.now();
   atualizarComentariosLive();
-  sbFetch("/rest/v1/rpc/totais_live_fotos",{method:"POST",body:"{}"})
-  .then(function(t){
-    if(!t||typeof t!=="object")throw new Error("totais vazios");
-    pintarTotaisLive(t);
+  function totaisConta(conta){
+    return sbFetchConta(conta,"/rest/v1/rpc/totais_live_fotos",{method:"POST",body:"{}"})
+    .then(function(t){
+      if(!t||typeof t!=="object")throw new Error("totais vazios");
+      return t;
+    }).catch(function(){
+      return sbFetchConta(conta,"/rest/v1/live_metricas?select=codigo,acessos,downloads")
+      .then(function(rows){
+        var acessos=0,downloads=0,eventos=0;
+        (rows||[]).forEach(function(r){
+          if(["EXEMPLO2026","EXEMPLOCOMENTARIOS","PAGINATESTE","TESTEROSTO","TESTEMIGRACAO"].indexOf(r.codigo)>=0)return;
+          eventos++;acessos+=r.acessos||0;downloads+=r.downloads||0;
+        });
+        return{eventos:eventos,acessos:acessos,downloads:downloads};
+      }).catch(function(){return null});
+    });
+  }
+  Promise.all([totaisConta("antiga"),totaisConta("sp")]).then(function(res){
+    var soma={eventos:0,fotos:0,acessos:0,downloads:0,clientes_cadastrados:0,clientes_comentaram:0},algum=false;
+    res.forEach(function(t){
+      if(!t)return;algum=true;
+      Object.keys(soma).forEach(function(k){soma[k]+=Number(t[k])||0});
+    });
+    if(!algum)return;
+    pintarTotaisLive(soma);
     $("totais-live-nota").textContent="Soma de todos os eventos, atualiza sozinho.";
-  })
-  .catch(function(){
-    sbFetch("/rest/v1/live_metricas?select=codigo,acessos,downloads")
-    .then(function(rows){
-      var acessos=0,downloads=0,eventos=0;
-      (rows||[]).forEach(function(r){
-        if(["EXEMPLO2026","EXEMPLOCOMENTARIOS","PAGINATESTE","TESTEROSTO"].indexOf(r.codigo)>=0)return;
-        eventos++;acessos+=r.acessos||0;downloads+=r.downloads||0;
-      });
-      pintarTotaisLive({eventos:eventos,acessos:acessos,downloads:downloads});
-      $("totais-live-nota").textContent="Fotos, clientes cadastrados e comentários entram quando o SQL totais_live_fotos rodar no Supabase.";
-    }).catch(function(){});
   });
 }
 
@@ -2700,11 +2723,15 @@ function atualizarComentariosLive(forcar){
   if(!forcar&&Date.now()-comentariosLiveUltima<60000)return;
   comentariosLiveUltima=Date.now();comentariosLiveCarregando=true;
   var nota=document.getElementById("comentarios-live-nota");
-  sbFetch("/rest/v1/eventos_live?select=codigo,nome,ativo&order=ativo.desc,codigo.asc").then(function(evs){
-    evs=(Array.isArray(evs)?evs:[]).filter(function(e){
-      return ["EXEMPLO2026","EXEMPLOCOMENTARIOS","PAGINATESTE","TESTEROSTO"].indexOf(e.codigo)<0});
+  Promise.all(["antiga","sp"].map(function(conta){
+    return sbFetchConta(conta,"/rest/v1/eventos_live?select=codigo,nome,ativo&order=ativo.desc,codigo.asc")
+      .then(function(linhas){return (linhas||[]).map(function(l){l.conta=conta;return l})})
+      .catch(function(){return[]});
+  })).then(function(listas){
+    var evs=[].concat(listas[0],listas[1]).filter(function(e){
+      return ["EXEMPLO2026","EXEMPLOCOMENTARIOS","PAGINATESTE","TESTEROSTO","TESTEMIGRACAO"].indexOf(e.codigo)<0});
     return Promise.all(evs.map(function(ev){
-      return sbFetch("/rest/v1/rpc/listar_comentarios_admin",{method:"POST",body:JSON.stringify({p_codigo:ev.codigo})})
+      return sbFetchConta(ev.conta,"/rest/v1/rpc/listar_comentarios_admin",{method:"POST",body:JSON.stringify({p_codigo:ev.codigo})})
         .then(function(cs){return{ev:ev,comentarios:Array.isArray(cs)?cs:[]}})
         .catch(function(){return{ev:ev,comentarios:null}});
     }));
@@ -2947,6 +2974,24 @@ if(params.get("galeria")&&$("codigo")){mostrar("cliente");$("codigo").value=para
 // e comenta (nome opcional).
 var SB_URL="https://xlwtwfnfkpsuktjhlraf.supabase.co";
 var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhsd3R3Zm5ma3BzdWt0amhscmFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMDQzNzYsImV4cCI6MjExMjc4MDM3Nn0.DLoYZyDZ_XPxQNxi18AHWFb4iXtd4M3XQC3ZCZlpp-Q";
+/* Painel dual (24/12/2026): eventos antigos moram na conta antiga;
+   evento NOVO nasce na conta nova de Sao Paulo. O login continua o
+   da conta antiga; a sessao da conta nova nasce espelhada pela
+   funcao live-fotos-espelho-login (confere o token antigo no
+   servidor e devolve sessao SP do mesmo e-mail, sem senha nova). */
+var CONTAS_PAINEL={
+  antiga:{url:SB_URL,key:SB_KEY},
+  sp:{url:"https://ucmkcqxitdiisaiwsrgu.supabase.co",key:"sb_publishable_Bc3k7RO3BCC1m9jl17ts8w_UbgSyZPs"}
+};
+function contaDoEvento(codigo){
+  var chave=String(codigo||"").toUpperCase();
+  var linha=(typeof eventosBanco!=="undefined"&&eventosBanco||[]).filter(function(l){
+    return String(l.codigo||"").toUpperCase()===chave})[0];
+  if(linha)return linha.conta==="sp"?"sp":"antiga";
+  var local=(typeof eventos!=="undefined"&&eventos||[]).filter(function(ev){
+    return String(ev.code||"").toUpperCase()===chave})[0];
+  return local&&local.conta==="sp"?"sp":"antiga";
+}
 function sbToken(){try{return localStorage.getItem("jobs-sb-token")||sessionStorage.getItem("jobs-sb-token")||""}catch(e){return ""}}
 var sbRefreshPromise=null;
 function sbTokenExpirando(token){
@@ -2975,7 +3020,7 @@ function sbTokenValido(){
   return Promise.resolve(token);
 }
 function sairPainel(){
-  try{localStorage.removeItem("jobs-sb-token");localStorage.removeItem("jobs-sb-refresh");sessionStorage.removeItem("jobs-sb-token")}catch(e){}
+  try{localStorage.removeItem("jobs-sb-token");localStorage.removeItem("jobs-sb-refresh");sessionStorage.removeItem("jobs-sb-token");localStorage.removeItem("jobs-sb-token-sp");localStorage.removeItem("jobs-sb-refresh-sp")}catch(e){}
   document.documentElement.classList.remove("adm-conectado");
   if($("form-login"))$("form-login").hidden=false;
   if($("painel"))$("painel").hidden=true;
@@ -2987,31 +3032,72 @@ function sbHeaders(extra,token){
   if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k]});
   return h;
 }
-function sbFetch(caminho,opcoes){
+function sbTokenSP(){try{return localStorage.getItem("jobs-sb-token-sp")||""}catch(e){return ""}}
+var sbEspelhoPromise=null;
+function garantirTokenSP(){
+  var atual=sbTokenSP();
+  if(atual&&!sbTokenExpirando(atual))return Promise.resolve(atual);
+  if(sbEspelhoPromise)return sbEspelhoPromise;
+  var refresh="";try{refresh=localStorage.getItem("jobs-sb-refresh-sp")||""}catch(e){}
+  var renovar=refresh?fetch(CONTAS_PAINEL.sp.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+      headers:{"apikey":CONTAS_PAINEL.sp.key,"Content-Type":"application/json"},
+      body:JSON.stringify({refresh_token:refresh})})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+    :Promise.reject(new Error("sem refresh sp"));
+  sbEspelhoPromise=renovar.catch(function(){
+    /* Sem sessao SP valida: espelha o login antigo (token conferido
+       no servidor; nenhuma senha passa por aqui). */
+    return sbTokenValido().then(function(tokenAntigo){
+      if(!tokenAntigo)throw new Error("sem login");
+      return fetch(CONTAS_PAINEL.sp.url+"/functions/v1/live-fotos-espelho-login",{method:"POST",
+        headers:{"apikey":CONTAS_PAINEL.sp.key,"Authorization":"Bearer "+tokenAntigo,"Content-Type":"application/json"},
+        body:"{}"});
+    }).then(function(r){if(!r.ok)throw new Error("espelho "+r.status);return r.json()});
+  }).then(function(dados){
+    try{localStorage.setItem("jobs-sb-token-sp",dados.access_token);
+      if(dados.refresh_token)localStorage.setItem("jobs-sb-refresh-sp",dados.refresh_token)}catch(e){}
+    return dados.access_token;
+  }).catch(function(){return ""})
+  .then(function(t){sbEspelhoPromise=null;return t});
+  return sbEspelhoPromise;
+}
+function sbFetchConta(conta,caminho,opcoes){
   opcoes=opcoes||{};
+  var cfg=CONTAS_PAINEL[conta==="sp"?"sp":"antiga"];
   var tentar=function(token){
     var o={};Object.keys(opcoes).forEach(function(k){o[k]=opcoes[k]});
-    o.headers=sbHeaders(opcoes.headers,token);
-    return fetch(SB_URL+caminho,o);
+    var h={"apikey":cfg.key,"Authorization":"Bearer "+(token||cfg.key),"Content-Type":"application/json"};
+    if(opcoes.headers)Object.keys(opcoes.headers).forEach(function(k){h[k]=opcoes.headers[k]});
+    o.headers=h;
+    return fetch(cfg.url+caminho,o);
   };
-  /* Token vencido nao pode travar leitura admin (comentarios) nem
-     moderacao: renova antes se estiver vencendo e repete 1x no 401. */
-  return sbTokenValido().then(tentar).then(function(r){
-    if(r.status===401&&sbToken())return sbRenovarToken().then(tentar);
+  var primeiro=conta==="sp"?garantirTokenSP():sbTokenValido();
+  return primeiro.then(tentar).then(function(r){
+    if(r.status!==401)return r;
+    if(conta==="sp"){
+      try{localStorage.removeItem("jobs-sb-token-sp");localStorage.removeItem("jobs-sb-refresh-sp")}catch(e){}
+      return garantirTokenSP().then(tentar);
+    }
+    if(sbToken())return sbRenovarToken().then(tentar);
     return r;
   }).then(function(r){
     if(!r.ok)return r.text().then(function(t){throw new Error(r.status+" "+t)});
     return r.status===204?null:r.json();
   });
 }
+function sbFetch(caminho,opcoes){return sbFetchConta("antiga",caminho,opcoes)}
+function sbFetchEvento(codigo,caminho,opcoes){
+  return sbFetchConta(contaDoEvento(codigo),caminho,opcoes);
+}
 on("atualizar-comentarios-live","click",function(){atualizarComentariosLive(true)});
 atualizarTotaisLive(true);
 /* Manifesto publico sanitizado (derivadas com marca embutida).
    Painel usa para mostrar previa sem URL limpa do Drive: casa a foto
    interna com a publica pela chave opaca gravada na sincronizacao. */
-function manifestoPublico(codigo){
-  return fetch(SB_URL+"/functions/v1/live-fotos-publico/evento?codigo="+encodeURIComponent(codigo),
-    {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY},cache:"no-store"})
+function manifestoPublico(codigo,conta){
+  var cfg=CONTAS_PAINEL[conta==="sp"?"sp":contaDoEvento(codigo)]||CONTAS_PAINEL.antiga;
+  return fetch(cfg.url+"/functions/v1/live-fotos-publico/evento?codigo="+encodeURIComponent(codigo),
+    {headers:{"apikey":cfg.key,"Authorization":"Bearer "+cfg.key},cache:"no-store"})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
 }
 function aplicarPreviasPublicas(fotos,publico){
@@ -3229,7 +3315,8 @@ if($("form-login")&&$("painel")&&sbToken()){
   $("form-login").hidden=true;$("painel").hidden=false;
   sbTokenValido().then(function(token){
     return fetch(SB_URL+"/auth/v1/user",{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+token}});
-  }).then(function(r){if(!r.ok)sairPainel()}).catch(function(){});
+  }).then(function(r){if(!r.ok)sairPainel();
+    else garantirTokenSP().then(function(){carregarLinksEventosBanco(true);atualizarTotaisLive(true)})}).catch(function(){});
 }
 renderLive();renderPainel();renderLinksCriados();carregarLinksEventosBanco();if(window.requestIdleCallback)requestIdleCallback(carregarFeed,{timeout:2500});else setTimeout(carregarFeed,600);
 
@@ -3380,12 +3467,15 @@ function montarFavoritosStory(caixa,ev){
     if(!f.chave){botao.textContent=rotulo;status("Essa foto ainda está sincronizando. Tenta de novo em instantes.");return}
     /* Story 9:16 gerado no servidor (filtro + marca embutidos) e
        cacheado: o painel nao recebe foto limpa nem desenha canvas. */
-    fetch(SB_URL+"/functions/v1/live-fotos-publico/admin-story",{method:"POST",
-      headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken(),"Content-Type":"application/json"},
+    (ev.conta==="sp"?garantirTokenSP():sbTokenValido()).then(function(tokenConta){
+    var cfgStory=CONTAS_PAINEL[ev.conta==="sp"?"sp":"antiga"];
+    return fetch(cfgStory.url+"/functions/v1/live-fotos-publico/admin-story",{method:"POST",
+      headers:{"apikey":cfgStory.key,"Authorization":"Bearer "+tokenConta,"Content-Type":"application/json"},
       body:JSON.stringify({codigo:ev.codigo,chave:f.chave,preset:selFiltro.value,
         presetCss:STORY_CSS[selFiltro.value]||"none",intensidade:+inpInt.value})})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
-    .then(function(res){return fetch(res.url,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY}})})
+    .then(function(res){return fetch(res.url,{headers:{"apikey":cfgStory.key,"Authorization":"Bearer "+cfgStory.key}})});
+    })
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()})
     .then(function(blob){
       var a=document.createElement("a");
@@ -3423,10 +3513,8 @@ function montarFavoritosStory(caixa,ev){
   }
   status("Carregando fotos do evento…");
   Promise.all([
-    fetch(SB_URL+"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",
-      {headers:{"apikey":SB_KEY,"Authorization":"Bearer "+sbToken()},cache:"no-store"})
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}),
-    manifestoPublico(ev.codigo).catch(function(){return null})
+    sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=manifesto",{cache:"no-store"}),
+    manifestoPublico(ev.codigo,ev.conta).catch(function(){return null})
   ])
   .then(function(res){
     var m=(res[0]&&res[0][0]&&res[0][0].manifesto)||{};

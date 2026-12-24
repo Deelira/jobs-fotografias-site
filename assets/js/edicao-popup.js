@@ -258,7 +258,7 @@ window.abrirPopupEdicao=function(ev,opcoes){
  if(ev.codigo&&typeof sbFetch==="function"){
    /* So edicao + primeira foto: manifesto inteiro de evento grande
       (centenas de fotos) travava a abertura do popup no celular. */
-   sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=edicao:manifesto->edicao,foto:manifesto->fotos->0")
+   (typeof sbFetchEvento==="function"?sbFetchEvento(ev.codigo,"/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=edicao:manifesto->edicao,foto:manifesto->fotos->0"):sbFetch("/rest/v1/eventos_live?codigo=eq."+encodeURIComponent(ev.codigo)+"&select=edicao:manifesto->edicao,foto:manifesto->fotos->0"))
    .then(function(linhas){
      var linha=(linhas&&linhas[0])||{};
      var m={edicao:linha.edicao,fotos:linha.foto?[linha.foto]:[]};
