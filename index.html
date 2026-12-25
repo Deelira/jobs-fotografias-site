@@ -17,7 +17,7 @@ window.sentryOnLoad=function(){Sentry.init({environment:"production",sendDefault
 <script>
 /* Anti-cache: aparelho com pagina antiga recarrega uma vez na versao nova. */
 (function(){try{
-  var V="20261221-noite";
+  var V="20261225-privacidade";
   if(localStorage.getItem("index-versao")!==V){
     localStorage.setItem("index-versao",V);
     if(location.search.indexOf("v="+V)<0){
@@ -185,7 +185,7 @@ window.sentryOnLoad=function(){Sentry.init({environment:"production",sendDefault
   </div>
 </div>
 
-<footer><span>Jobs Fotografia · Casamentos | Formaturas | Ensaios | Eventos · Cajazeiras - PB</span><span>Desenvolvido por <a class="credito-portfolio" href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></span></footer>
+<footer><span>Jobs Fotografia · Casamentos | Formaturas | Ensaios | Eventos · Cajazeiras - PB</span><span><a href="privacidade.html">Privacidade e termos</a> · Desenvolvido por <a class="credito-portfolio" href="https://alissonlira.com.br/" target="_blank" rel="noopener">Alisson Lira</a></span></footer>
 <script src="assets/js/qrcode.min.js"></script>
 <script src="assets/js/exemplos.js"></script>
 <script src="assets/js/marca-agua.js?v=20261217marca-opcional"></script>
